@@ -1,0 +1,6 @@
+[
+  { "check": "phone-number", "target": "wa.me/5511963248173", "reason": "o número é o WhatsApp real da Art Bebê, dado no briefing; a loja atende por ele (copy.md: telefone só quando o briefing dá, e dá)" },
+  { "check": "no-visual", "target": "section#duvidas", "reason": "é a seção de perguntas (FAQ), que sections.md permite sem imagem, uma vez por página; as vizinhas têm foto" },
+  { "check": "card-layout", "target": "section#produtos", "reason": "é o line-up de categorias da receita line-up: quatro tiles iguais de propósito, um por categoria, com o preço a partir de" },
+  { "check": "copy-headings", "target": "Kits de berço", "reason": "os títulos dos tiles são nomes de categorias de produto em português (Kits de berço, Lençóis, Floral...); o lint lê só substantivos em inglês" }
+]

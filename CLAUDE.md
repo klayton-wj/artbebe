@@ -74,6 +74,15 @@ docs/ARQUITETURA.md    fluxos, modelo de dados e plano de sprints
 .claude/skills/        regras de domínio: loja-atacado-varejo, fabrica-kits-producao
 ```
 
+## Página inicial (Taste Skill)
+- `/` NÃO é React: é `public/index.html`, gerado por `scripts/build-home.mjs` (roda antes do `next build`,
+  lê o menor preço de cada categoria no Supabase). Edite o script, nunca o HTML gerado.
+- Segue a skill `design-taste-frontend` (tasteskill 2.5): kit copiado SEM alteração em `public/assets/`,
+  fontes em `public/fonts/`, fotos em `public/editorial/`. Deal: hero photo, nav-split, close-word, footer-dark,
+  dark-band, botões arrow, cores da marca, Fraunces/Figtree, momentos word-highlight e picture-develops.
+- Depois de mudar: `npm run build` e `node .claude/skills/design-taste-frontend/scripts/gate.mjs --start out/index.html --root out --kind product --new`,
+  depois `gate.mjs out/index.html --root out` até `GATE: PASS`. Dispensas justificadas em `.taste-skill/waivers.json` (máx. 5).
+
 ## Comandos
 `npm run dev` · `npm run build` (gera `out/`) · `npm test` (vitest) · `npm run typecheck`.
 Banco: crie uma migration nova em `supabase/migrations/` e rode o conteúdo no SQL Editor do Supabase.
