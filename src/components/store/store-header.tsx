@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { Factory, MapPin, Menu, Search, ShoppingBag, Store, Truck, UserRound, X, Scissors } from "lucide-react";
+import { Factory, LayoutDashboard, MapPin, Menu, Search, ShoppingBag, Store, Truck, UserRound, X, Scissors } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { useAuth } from "@/components/auth/auth-provider";
 import { fetchCategories, type Category } from "@/lib/catalog";
@@ -69,7 +69,11 @@ export function StoreHeader() {
         <Logo size={60} />
         <div className="hidden flex-1 lg:block">{searchBox}</div>
         <nav className="ml-auto flex items-center gap-5 text-sm font-bold lg:ml-0">
-          {isStaff && <Link href={profile?.role === "ADMIN" ? "/painel/" : "/pedidos/"} className="hidden hover:text-rosa sm:inline">{profile?.role === "ADMIN" ? "Painel" : "Pedidos"}</Link>}
+          {isStaff && (
+            <Link href={profile?.role === "ADMIN" ? "/painel/" : "/pedidos/"} className="flex items-center gap-1.5 rounded-full bg-sol px-3 py-2 text-tinta hover:bg-sol/80">
+              <LayoutDashboard className="size-5" aria-hidden />{profile?.role === "ADMIN" ? "Painel" : "Pedidos"}
+            </Link>
+          )}
           <Link href={profile ? "/minha-conta/" : "/entrar/"} className="flex items-center gap-2 hover:text-rosa">
             <UserRound className="size-7" aria-hidden />
             <span className="hidden flex-col leading-tight sm:flex">
@@ -107,6 +111,7 @@ export function StoreHeader() {
               <li key={c.id}><Link onClick={() => setOpen(false)} href={`/produtos/?categoria=${c.slug}`} className="block border-b border-tinta/8 py-3">{c.name}</Link></li>
             ))}
             <li><Link onClick={() => setOpen(false)} href="/revenda/" className="block py-3 text-rosa">Seja revendedor</Link></li>
+            {isStaff && <li><Link onClick={() => setOpen(false)} href={profile?.role === "ADMIN" ? "/painel/" : "/pedidos/"} className="mt-2 block rounded-2xl bg-sol px-4 py-3">{profile?.role === "ADMIN" ? "Painel da fábrica" : "Central de Pedidos"}</Link></li>}
           </ul>
         </div>
       </div>
