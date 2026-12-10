@@ -446,6 +446,7 @@ export function Configuracoes() {
       <SectionHeader title="Configurações da loja" text="O que estiver desligado aqui não aparece para o cliente." />
       {msg && <div className="mt-6"><Alert tone={msg.tone}>{msg.text}</Alert></div>}
       <div className="mt-8 flex max-w-3xl flex-col gap-4">
+        <DemoData />
         <Group title="Dados da empresa" text="Aparecem no catálogo de revenda, nos documentos impressos e no rodapé.">
           <TextField label="Razão social" optional value={s.company_legal_name ?? ""} onChange={(e) => set({ company_legal_name: e.target.value || null })} />
           <TextField label="CNPJ" optional value={s.company_cnpj ?? ""} onChange={(e) => set({ company_cnpj: e.target.value || null })} />
@@ -491,5 +492,56 @@ export function Configuracoes() {
         <div className="sticky bottom-3 z-10"><Button onClick={save} loading={busy} className="w-full shadow-lg sm:w-auto">Salvar configurações</Button></div>
       </div>
     </div>
+  );
+}
+
+/** Dados de demonstração: carregam pedidos, estoque, financeiro e buscas de exemplo para apresentar o sistema, e saem inteiros com um clique. */
+function DemoData() {
+  const [st, setSt] = useState<{ loaded: boolean; orders: number; accounts: number } | null>(null);
+  const [busy, setBusy] = useState<"" | "carregar" | "apagar">("");
+  const [ask, setAsk] = useState(false);
+  const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const load = useCallback(() => { getSupabase().rpc("admin_demo_status").then(({ data }) => setSt(data as typeof st)); }, []);
+  useEffect(load, [load]);
+
+  async function seed() {
+    setBusy("carregar"); setMsg(null);
+    try {
+      await callFunction("apresentacao", { acao: "contas" });
+      const { error } = await getSupabase().rpc("admin_seed_demo");
+      if (error) throw error;
+      setMsg({ tone: "ok", text: "Demonstração carregada. Os pedidos, o estoque e o financeiro de exemplo já aparecem no sistema." });
+    } catch (e) { setMsg({ tone: "error", text: friendlyError(e) }); }
+    setBusy(""); load();
+  }
+  async function remove() {
+    setBusy("apagar"); setMsg(null); setAsk(false);
+    const { error } = await getSupabase().rpc("admin_remove_demo_data");
+    setBusy("");
+    setMsg(error ? { tone: "error", text: friendlyError(error) } : { tone: "ok", text: "Demonstração apagada. O sistema voltou a ter só os dados reais." });
+    load();
+  }
+
+  return (
+    <section className={cn("rounded-xl border p-5 sm:p-6", st?.loaded ? "border-sol bg-sol-100" : "border-linha bg-white")}>
+      <h2 className="text-2xl">Dados de demonstração</h2>
+      <p className="mt-1 text-sm text-tinta-soft">
+        Para apresentar o sistema: carrega pedidos, clientes, estoque, contas e buscas de exemplo. Tudo fica marcado e sai inteiro no botão de apagar,
+        sem mexer nos dados reais. As contas de exemplo usam e-mails que nunca recebem mensagem.
+      </p>
+      {st?.loaded && <p className="mt-3 font-bold">Carregada agora: {st.orders} pedidos e {st.accounts} contas de exemplo.</p>}
+      {msg && <div className="mt-3"><Alert tone={msg.tone}>{msg.text}</Alert></div>}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {!st?.loaded && <Button onClick={seed} loading={busy === "carregar"}>Carregar demonstração</Button>}
+        {st?.loaded && !ask && <Button variant="secondary" onClick={() => setAsk(true)}>Apagar demonstração</Button>}
+        {ask && (
+          <>
+            <span className="text-sm font-bold">Apagar todos os dados de exemplo?</span>
+            <Button variant="danger" onClick={remove} loading={busy === "apagar"}>Sim, apagar</Button>
+            <Button variant="secondary" onClick={() => setAsk(false)}>Não</Button>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

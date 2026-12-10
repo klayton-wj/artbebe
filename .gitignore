@@ -9,3 +9,6 @@ next-env.d.ts
 supabase/.temp/
 supabase/.branches/
 .DS_Store
+
+# ECC (Everything Claude Code) instalado só no espaço de trabalho do Claude; não vai para o GitHub
+/.claude/

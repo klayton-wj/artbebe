@@ -33,3 +33,6 @@ verify_jwt = true
 
 [functions.teste-carga]
 verify_jwt = false
+
+[functions.apresentacao]
+verify_jwt = false

@@ -70,12 +70,14 @@ supabase/migrations/   0001 core · 0002 marketplaces · 0003 lucro/recompra · 
                        · 0012/0013 estoque profissional (EAN interno, fornecedores, documentos, NF de compra, lookup_code)
                        · 0014 financeiro (contas, DRE, fluxo, recorrência), buscas/visitas, product_performance, ai_reports
                        · 0015 lucro por função protegida · 0016 Produção sem dados pessoais de clientes
+                       · 0017/0018/0019 dados de demonstração (admin_seed_demo / admin_remove_demo_data, contas @demo.artbebe.invalid)
 supabase/seed.sql      categorias e configurações iniciais (produtos de exemplo, desativados pelo catálogo real)
 supabase/catalogo_artbebe.sql  catálogo real (6 produtos da loja Nuvemshop) + banners
 supabase/functions/    Edge Functions (Deno, arquivo único cada): ai-assistente (Gemini), frete e etiqueta (Melhor Envio),
                        pagamento + mp-webhook (Mercado Pago), notificar (Resend/WhatsApp), nfe (Focus NFe),
                        pedido-externo (Bling/Tiny/Make, segredo x-integration-secret), integracoes (status das chaves),
-                       ia-analise (Gemini → Groq → OpenRouter; só números agregados, nunca dados de cliente)
+                       ia-analise (Gemini → Groq → OpenRouter; só números agregados, nunca dados de cliente),
+                       apresentacao (contas de demonstração e sessões de uso único para os prints)
 src/app/               loja (/, produtos, produto/[slug], carrinho = checkout, pedido/?n=, lista/?l=, listas/, trocas, privacidade),
                        conta (entrar, cadastro, minha-conta), feeds/google.xml,
                        painel/ (só ADMIN) e pedidos/ (Central de Pedidos: ADMIN, ATENDIMENTO, PRODUCAO)
