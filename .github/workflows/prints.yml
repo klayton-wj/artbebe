@@ -1,0 +1,35 @@
+# Prints da apresentação: roda só neste ramo, tira os prints do site publicado e devolve tudo criptografado.
+name: Prints da apresentação
+on:
+  push:
+    branches: [apresentacao]
+permissions:
+  contents: write
+jobs:
+  prints:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar o navegador
+        run: |
+          cd scripts && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Tirar os prints
+        run: node scripts/prints.mjs
+      - name: Criptografar e devolver
+        if: always()
+        run: |
+          mkdir -p /tmp/prints && cd /tmp
+          tar czf prints.tgz prints
+          openssl rand -hex 32 > chave.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in prints.tgz -out prints.enc -pass file:chave.txt
+          openssl pkeyutl -encrypt -pubin -inkey "$GITHUB_WORKSPACE/scripts/pub.pem" -pkeyopt rsa_padding_mode:oaep -in chave.txt -out chave.enc
+          rm -f chave.txt prints.tgz
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@github.com"
+          git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" -b apresentacao repo
+          cd repo && git checkout -q --orphan apresentacao-resultado && git rm -rqf . && cp /tmp/prints.enc /tmp/chave.enc .
+          git add prints.enc chave.enc && git commit -qm "Prints criptografados" && git push -qf origin apresentacao-resultado
