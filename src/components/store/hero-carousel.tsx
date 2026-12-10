@@ -1,80 +1,69 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { fetchBanners, imageUrl, DEMO_BANNERS, type Banner } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const FALLBACK_BG = ["bg-elefante-100", "bg-algodao-100", "bg-linho"];
-const THEME_BG: Record<string, string> = { azul: "bg-elefante-100", rosa: "bg-algodao-100", linho: "bg-linho", branco: "bg-nuvem" };
+const THEME_BG: Record<string, string> = { azul: "bg-elefante-100", rosa: "bg-algodao-100", linho: "bg-sol-100", branco: "bg-menta-100" };
+const FALLBACK_BG = ["bg-elefante-100", "bg-algodao-100", "bg-sol-100", "bg-menta-100"];
+const BLOB = ["bg-elefante", "bg-algodao", "bg-sol", "bg-menta"];
 
-/** Banner em tela cheia. Com foto cadastrada, a foto ocupa tudo; sem foto, arte com a marca. */
-export function HeroCarousel() {
+/** Banners da loja (cadastrados no painel). Arte com a foto do produto num "patch" costurado. */
+export function HeroCarousel({ className }: { className?: string }) {
   const [banners, setBanners] = useState<Banner[]>(DEMO_BANNERS);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [hover, setHover] = useState(false);
 
   useEffect(() => { fetchBanners().then(setBanners); }, []);
   const go = useCallback((n: number) => setI((n + banners.length) % banners.length), [banners.length]);
 
   useEffect(() => {
-    if (paused || banners.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (paused || hover || banners.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(() => setI((x) => (x + 1) % banners.length), 6000);
     return () => clearInterval(t);
-  }, [paused, banners.length]);
+  }, [paused, hover, banners.length]);
 
   return (
-    <section aria-roledescription="carrossel" aria-label="Destaques" className="relative overflow-hidden"
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <div className="flex transition-transform duration-700 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
+    <section aria-roledescription="carrossel" aria-label="Promoções e destaques" className={cn("relative overflow-hidden rounded-[2rem]", className)}
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <div className="flex h-full transition-transform duration-700 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
         {banners.map((b, idx) => {
           const img = imageUrl(b.image_url);
           const imgMobile = imageUrl(b.image_mobile_url) ?? img;
-          const dark = img ? b.dark_text : true;
-          const side = imageUrl(b.side_image_url);
+          const side = imageUrl(b.side_image_url) ?? `${base}/logo-artbebe.png`;
+          const tint = THEME_BG[b.theme ?? ""] ?? FALLBACK_BG[idx % 4];
           return (
-            <div key={b.id} aria-roledescription="slide" aria-label={`${idx + 1} de ${banners.length}`} aria-hidden={idx !== i}
-              className={cn("relative flex min-h-[72svh] w-full shrink-0 items-center lg:min-h-[calc(100svh-9.5rem)]", !img && (THEME_BG[b.theme ?? ""] ?? FALLBACK_BG[idx % 3]))}>
+            <div key={b.id} aria-roledescription="slide" aria-label={`${idx + 1} de ${banners.length}: ${b.title}`} aria-hidden={idx !== i}
+              className={cn("relative flex min-h-[520px] w-full shrink-0 flex-col overflow-hidden md:min-h-[460px] md:flex-row md:items-center", img && "justify-end md:justify-start", !img && tint)}>
               {img ? (
                 <picture className="absolute inset-0">
                   {imgMobile && <source media="(max-width: 767px)" srcSet={imgMobile} />}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={img} alt="" className="size-full object-cover" fetchPriority={idx === 0 ? "high" : "auto"} />
                 </picture>
-              ) : side ? (
-                <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-[44%] items-center justify-center py-14 pl-6 pr-20 md:flex">
-                  <div className="relative aspect-square h-full max-h-[540px] max-w-full">
-                    <div className="absolute -inset-4 rotate-3 rounded-[3rem] bg-white/60" />
-                    <div className="stitch absolute -inset-4 rotate-3 rounded-[3rem] text-tinta/15" />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={side} alt="" className="relative size-full rounded-[2.5rem] object-cover shadow-[0_30px_60px_-20px_rgba(29,53,87,.35)]" fetchPriority={idx === 0 ? "high" : "auto"} />
-                  </div>
-                </div>
               ) : (
-                <div aria-hidden className="pointer-events-none absolute -right-24 top-1/2 hidden size-[min(40vw,560px)] -translate-y-1/2 place-items-center rounded-full bg-white/70 md:grid">
-                  <div className="stitch grid size-full place-items-center rounded-full text-elefante">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`${base}/logo-artbebe.png`} alt="" className="w-1/2 max-w-48 rounded-full" />
+                <div aria-hidden className="pointer-events-none relative mt-8 flex justify-center md:absolute md:inset-y-0 md:right-8 md:mt-0 md:w-[46%] md:items-center">
+                  <div className={cn("absolute size-52 rounded-full opacity-70 sm:size-64 md:size-[22rem]", BLOB[idx % 4])} />
+                  <div className="relative rotate-3 rounded-[2rem] bg-white p-2.5 shadow-[0_24px_50px_-20px_rgba(31,51,84,.45)]">
+                    <div className="stitch-in rounded-[1.6rem] text-elefante">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={side} alt="" className="size-44 rounded-[1.6rem] object-cover sm:size-52 md:size-72 lg:size-80" fetchPriority={idx === 0 ? "high" : "auto"} />
+                    </div>
                   </div>
                 </div>
               )}
-              <div className={cn("relative mx-auto w-full max-w-7xl px-6 py-16",
-                b.text_side === "right" && "flex justify-end", b.text_side === "center" && "text-center")}>
-                {side && !img && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={side} alt="" className="mb-6 aspect-[4/3] w-full rounded-3xl object-cover md:hidden" />
+              <div className={cn("relative w-full px-6 pb-20 pt-6 md:max-w-[54%] md:px-12 md:py-12", img && !b.dark_text && "text-white drop-shadow-[0_1px_10px_rgba(0,0,0,.3)]")}>
+                <h2 className="text-[2.2rem] leading-[1] sm:text-5xl lg:text-6xl">{b.title}</h2>
+                {b.subtitle && <p className={cn("mt-4 text-lg font-semibold", img && !b.dark_text ? "text-white/90" : "text-tinta-soft")}>{b.subtitle}</p>}
+                {b.cta_label && b.cta_href && (
+                  <Link href={b.cta_href} tabIndex={idx === i ? 0 : -1}
+                    className="mt-6 inline-flex min-h-13 items-center rounded-full bg-rosa px-7 text-lg font-extrabold text-white shadow-[0_8px_0_-2px_var(--color-rosa-escuro)] transition-transform hover:-translate-y-0.5 hover:bg-rosa-escuro">
+                    {b.cta_label}
+                  </Link>
                 )}
-                <div className={cn("max-w-xl", side && !img && "md:max-w-[46%] lg:max-w-xl", b.text_side === "center" && "mx-auto", img && !dark && "text-white", img && "drop-shadow-[0_1px_12px_rgba(0,0,0,.25)]")}>
-                  <h2 className="text-[2.75rem] sm:text-6xl lg:text-7xl">{b.title}</h2>
-                  {b.subtitle && <p className={cn("mt-5 text-lg sm:text-xl", dark ? "text-tinta-soft" : "text-white/90")}>{b.subtitle}</p>}
-                  {b.cta_label && b.cta_href && (
-                    <Link href={b.cta_href} tabIndex={idx === i ? 0 : -1}
-                      className="mt-8 inline-flex min-h-14 items-center rounded-full bg-rosa px-8 text-lg font-extrabold text-white hover:bg-rosa-escuro">
-                      {b.cta_label}
-                    </Link>
-                  )}
-                </div>
               </div>
             </div>
           );
@@ -82,16 +71,17 @@ export function HeroCarousel() {
       </div>
 
       {banners.length > 1 && (
-        <>
-          <button onClick={() => go(i - 1)} aria-label="Banner anterior" className="absolute left-4 top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-tinta shadow hover:bg-white md:grid"><ChevronLeft className="size-6" /></button>
-          <button onClick={() => go(i + 1)} aria-label="Próximo banner" className="absolute right-4 top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-tinta shadow hover:bg-white md:grid"><ChevronRight className="size-6" /></button>
-          <div className="absolute inset-x-0 bottom-6 flex justify-center gap-2">
+        <div className="absolute bottom-4 left-7 flex items-center gap-2 md:left-12">
+          <button onClick={() => go(i - 1)} aria-label="Banner anterior" className="grid size-11 place-items-center rounded-full bg-white/90 hover:bg-white"><ChevronLeft className="size-5" /></button>
+          <button onClick={() => setPaused((p) => !p)} aria-label={paused ? "Continuar a troca de banners" : "Pausar a troca de banners"} className="grid size-11 place-items-center rounded-full bg-white/90 hover:bg-white">{paused ? <Play className="size-4" /> : <Pause className="size-4" />}</button>
+          <button onClick={() => go(i + 1)} aria-label="Próximo banner" className="grid size-11 place-items-center rounded-full bg-white/90 hover:bg-white"><ChevronRight className="size-5" /></button>
+          <div className="ml-2 flex gap-1.5">
             {banners.map((b, idx) => (
               <button key={b.id} onClick={() => go(idx)} aria-label={`Ir para o banner ${idx + 1}`} aria-current={idx === i}
-                className={cn("h-2.5 rounded-full transition-all", idx === i ? "w-8 bg-rosa" : "w-2.5 bg-tinta/25 hover:bg-tinta/40")} />
+                className="grid h-11 place-items-center px-0.5"><span className={cn("block h-2.5 rounded-full transition-all", idx === i ? "w-7 bg-rosa" : "w-2.5 bg-tinta/25")} /></button>
             ))}
           </div>
-        </>
+        </div>
       )}
     </section>
   );

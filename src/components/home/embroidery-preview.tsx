@@ -35,7 +35,7 @@ export function EmbroideryPreview() {
           <div className="flex gap-2.5">
             {THREADS.map((t) => (
               <button key={t.name} type="button" onClick={() => setThread(t)} aria-label={t.name} aria-pressed={thread.name === t.name}
-                className={cn("size-9 rounded-full ring-offset-2 transition-shadow", thread.name === t.name && "ring-2 ring-tinta")}
+                className={cn("size-11 rounded-full ring-offset-2 transition-shadow", thread.name === t.name && "ring-2 ring-tinta")}
                 style={{ background: t.hex }} />
             ))}
           </div>

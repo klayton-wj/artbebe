@@ -1,29 +1,35 @@
 import Link from "next/link";
 import { ProductImage } from "./product-image";
 import { minPrice, productHref, type Product } from "@/lib/catalog";
-import { brl } from "@/lib/utils";
+import { brl, cn } from "@/lib/utils";
 
+const TINTS = ["bg-algodao-100", "bg-elefante-100", "bg-sol-100", "bg-menta-100"];
+
+/** Cartão de prateleira: foto, selos (desconto, bordado), preço riscado, preço e botão. */
 export function ProductCard({ product, seed = 0, wholesaleFrom }: { product: Product; seed?: number; wholesaleFrom?: number }) {
   const price = minPrice(product);
   const many = product.product_variants.filter((v) => v.active).length > 1;
-  const compare = product.product_variants[0]?.compare_at_price_cents;
+  const compare = product.product_variants.find((v) => v.active && v.retail_price_cents === price)?.compare_at_price_cents
+    ?? product.product_variants[0]?.compare_at_price_cents;
+  const off = compare && compare > price ? Math.round((1 - price / compare) * 100) : 0;
   return (
-    <Link href={productHref(product.slug)} className="group flex flex-col">
-      <div className="relative aspect-square overflow-hidden rounded-3xl">
+    <Link href={productHref(product.slug)} className="group flex h-full flex-col rounded-[1.75rem] bg-white p-3 shadow-[0_1px_0_rgba(31,51,84,.06),0_12px_30px_-18px_rgba(31,51,84,.35)] transition-transform hover:-translate-y-1">
+      <div className={cn("relative aspect-square overflow-hidden rounded-[1.4rem]", TINTS[seed % TINTS.length])}>
         <ProductImage src={product.images[0]} alt={product.name} seed={seed} className="transition-transform duration-500 group-hover:scale-105" />
-        {product.is_customizable && (
-          <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-rosa">Bordado com nome</span>
-        )}
+        <div className="absolute left-2.5 top-2.5 flex flex-col items-start gap-1.5">
+          {off >= 5 && <span className="rounded-full bg-rosa px-2.5 py-1 text-xs font-black text-white">{off}% OFF</span>}
+          {product.is_customizable && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-rosa">Com nome bordado</span>}
+        </div>
       </div>
-      <h3 className="mt-3 font-sans text-base font-bold leading-snug group-hover:text-rosa">{product.name}</h3>
-      <p className="mt-1">
-        {compare && compare > price && <span className="mr-2 text-sm text-tinta-soft line-through">{brl(compare)}</span>}
-        <span className="text-sm text-tinta-soft">{many ? "a partir de " : ""}</span>
-        <span className="text-xl font-extrabold">{brl(price)}</span>
-      </p>
-      {wholesaleFrom !== undefined && (
-        <p className="text-sm font-bold text-rosa">Atacado: {brl(wholesaleFrom)}</p>
-      )}
+      <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3">
+        <h3 className="line-clamp-2 min-h-[2.6em] font-sans text-[0.95rem] font-bold leading-snug group-hover:text-rosa">{product.name}</h3>
+        <p className="mt-2 min-h-5 text-sm text-tinta-soft">{off >= 5 && compare ? <span className="line-through">{brl(compare)}</span> : many ? "a partir de" : " "}</p>
+        <p className="font-display text-2xl leading-tight text-tinta">{brl(price)}</p>
+        {wholesaleFrom !== undefined && <p className="text-sm font-extrabold text-rosa">Atacado: {brl(wholesaleFrom)}</p>}
+        <span className="mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-tinta text-[0.95rem] font-extrabold text-white transition-colors group-hover:bg-rosa">
+          {many ? "Escolher opção" : "Comprar"}
+        </span>
+      </div>
     </Link>
   );
 }

@@ -57,7 +57,7 @@ Next.js 16 (App Router, `output: "export"`) · TypeScript · Tailwind CSS 4 · c
 - Erros do banco já saem em pt-BR (`raise exception 'Estoque insuficiente para: %'`): mostre direto ao usuário.
 - Links internos com barra final (`/entrar/`) por causa do `trailingSlash: true`.
 - Visual: azul-leite `#f6f9fc`, azul elefante `#9ccbeb`, tinta `#1f3354`, rosa algodão `#f4c7d3` (atacado),
-  linho `#ede3d6`. Títulos Fraunces (SOFT 100), texto Nunito. Pesponto tracejado (`stitch`) só em destaques.
+  linho `#ede3d6`. Títulos Baloo 2, texto Nunito. Pesponto tracejado (`stitch`) só em destaques.
 - Mobile primeiro: botões com no mínimo 48px de altura, inputs com `inputMode` certo, máscaras BR.
 
 ## Mapa do repositório
@@ -74,15 +74,14 @@ docs/ARQUITETURA.md    fluxos, modelo de dados e plano de sprints
 .claude/skills/        regras de domínio: loja-atacado-varejo, fabrica-kits-producao
 ```
 
-## Página inicial (Taste Skill)
-- `/` NÃO é React: é `public/index.html`, gerado por `scripts/build-home.mjs` (roda antes do `next build`,
-  lê o menor preço de cada categoria no Supabase). Edite o script, nunca o HTML gerado.
-- Segue a skill `design-taste-frontend` (tasteskill 2.5): kit copiado SEM alteração em `public/assets/`,
-  fontes em `public/fonts/`, fotos em `public/editorial/`. Deal: hero photo, nav-split, close-word, footer-dark,
-  dark-band, botões arrow, cores da marca, Fraunces/Figtree, momentos word-highlight e picture-develops.
-- Depois de mudar: `npm run build` e `node .claude/skills/design-taste-frontend/scripts/gate.mjs --start out/index.html --root out --kind product --new`,
-  depois `gate.mjs out/index.html --root out` até `GATE: PASS`. Dispensas justificadas em `.taste-skill/waivers.json` (máx. 5).
-
+## Página inicial (loja completa)
+- `src/app/page.tsx`: faixa de avisos, cabeçalho com busca, menu de categorias, banners do painel (`hero-carousel`)
+  + 2 atalhos (bordado, revenda), selos de confiança, categorias, prateleiras (`components/home/shelf.tsx`:
+  queridinhos e abas por categoria), bordado com prévia, kits por tema, revenda, Instagram.
+- Visual infantil e alegre: Baloo 2 (títulos) + Nunito (texto), cores do logo + rosa algodão, sol (amarelo) e menta,
+  ondas entre faixas (`Wave`) e pesponto tracejado (`stitch-in`). Fotos da marca em `public/editorial/` (`lib/editorial.ts`).
+- Não prometa o que o banco não diz: frete grátis só se `settings.free_shipping_min_cents` existir; parcelamento só
+  depois do Mercado Pago configurado.
 ## Comandos
 `npm run dev` · `npm run build` (gera `out/`) · `npm test` (vitest) · `npm run typecheck`.
 Banco: crie uma migration nova em `supabase/migrations/` e rode o conteúdo no SQL Editor do Supabase.

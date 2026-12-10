@@ -1,36 +1,41 @@
 @import "tailwindcss";
-@import "@fontsource-variable/manrope";
-@import "@fontsource/instrument-serif/400.css";
-@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/baloo-2";
+@import "@fontsource-variable/nunito";
 @import "@fontsource-variable/dancing-script";
 
-/* Tokens da marca Art Bebê (versão loja) */
+/* Tokens da marca Art Bebê: as cores do elefante do logo, do rosa algodão,
+   do amarelo do kit xadrez e da menta dos paninhos. Alegre, mas sempre a mesma família. */
 @theme {
-  --color-leite: #f6f7f9;        /* porcelana: fundo da loja */
-  --color-nuvem: #eceff3;        /* faixas neutras */
-  --color-elefante: #8ccbef;     /* azul do logo */
-  --color-elefante-100: #e8f5fd;
+  --color-leite: #f7fbff;        /* fundo: branco azulado de algodão */
+  --color-nuvem: #eef4fa;        /* faixas neutras */
+  --color-elefante: #9ccbeb;     /* azul do logo */
+  --color-elefante-100: #e4f3fc;
   --color-elefante-600: #2f7fb8; /* links */
-  --color-tinta: #1b2740;        /* texto */
-  --color-tinta-soft: #5a6b85;
-  --color-rosa: #b0476a;         /* rosa queimado: botões de compra (AA com branco) */
-  --color-rosa-escuro: #8f3655;
-  --color-algodao: #f7b8cb;      /* rosa bebê */
-  --color-algodao-100: #fff0f5;
-  --color-linho: #efe9e1;
+  --color-tinta: #1f3354;        /* texto: azul-marinho do contorno do logo */
+  --color-tinta-soft: #51627d;
+  --color-rosa: #c63d6b;         /* botão de compra (contraste AA com branco) */
+  --color-rosa-escuro: #a12f56;
+  --color-algodao: #f4c7d3;      /* rosa algodão */
+  --color-algodao-100: #fdeef2;
+  --color-sol: #ffd46b;          /* amarelo do kit xadrez */
+  --color-sol-100: #fff6d9;
+  --color-menta: #9fdcc6;        /* menta dos paninhos */
+  --color-menta-100: #e3f6ef;
+  --color-lilas-100: #efe9fb;
+  --color-linho: #f3ece3;
   --color-erro: #b4233c;
   --color-ok: #2f7d5b;
 
-  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --font-sans: "Nunito Variable", system-ui, sans-serif;
   --font-script: "Dancing Script Variable", cursive;
-  --font-display: "Instrument Serif", "Times New Roman", serif;
+  --font-display: "Baloo 2 Variable", "Nunito Variable", system-ui, sans-serif;
 }
 
 @layer base {
   html { background: var(--color-leite); color: var(--color-tinta); scroll-behavior: smooth; }
   body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; line-height: 1.02; }
-  .font-display { font-weight: 400; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; line-height: 1.05; }
+  .font-display { font-weight: 700; }
   :focus-visible { outline: 3px solid var(--color-elefante-600); outline-offset: 2px; border-radius: 6px; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 }
@@ -41,9 +46,18 @@
   outline-offset: -10px;
 }
 
+/* Pesponto por dentro da borda (cartões e selos) */
+@utility stitch-in {
+  outline: 2px dashed currentColor;
+  outline-offset: -7px;
+}
+
+/* Faixa de avisos andando devagar */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@utility animate-marquee { animation: marquee 38s linear infinite; }
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
 
-/* Rolagem suave (Lenis) */

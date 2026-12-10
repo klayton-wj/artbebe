@@ -1,16 +1,23 @@
 import Link from "next/link";
+import { Wave } from "@/components/home/wave";
 import { whatsappLink } from "@/lib/utils";
 
 export function StoreFooter() {
   return (
-    <footer className="mt-20 bg-tinta text-white/85">
+    <footer className="mt-20 text-white/85">
+      <Wave className="text-tinta" />
+      <div className="bg-tinta">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="font-display text-2xl text-white">Art Bebê</p>
-          <p className="mt-3 text-[0.95rem]">Fabricante e atacadista de enxoval de bebê há 20 anos em São Paulo, SP.</p>
+          <p className="flex items-center gap-3 font-display text-3xl text-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/logo-artbebe.png`} alt="" width={52} height={52} className="rounded-full bg-white" />
+            Art Bebê
+          </p>
+          <p className="mt-3 text-[0.95rem]">Fábrica e atacado de enxoval de bebê em São Paulo, SP. Retirada na fábrica combinando pelo WhatsApp.</p>
         </div>
         <div>
-          <h2 className="text-lg text-white">Compre</h2>
+          <h2 className="text-xl text-sol">Compre</h2>
           <ul className="mt-3 flex flex-col gap-2 text-[0.95rem]">
             <li><Link href="/produtos/" className="hover:text-white hover:underline">Todos os produtos</Link></li>
             <li><Link href="/produtos/?categoria=kits-de-berco" className="hover:text-white hover:underline">Kits de berço</Link></li>
@@ -19,7 +26,7 @@ export function StoreFooter() {
           </ul>
         </div>
         <div>
-          <h2 className="text-lg text-white">Atendimento</h2>
+          <h2 className="text-xl text-sol">Atendimento</h2>
           <ul className="mt-3 flex flex-col gap-2 text-[0.95rem]">
             <li><a href={whatsappLink("Oi! Vim pelo site da Art Bebê.")} target="_blank" rel="noreferrer" className="hover:text-white hover:underline">WhatsApp (11) 96324-8173</a></li>
             <li><a href="https://instagram.com/artbebeenxoval" target="_blank" rel="noreferrer" className="hover:text-white hover:underline">Instagram @artbebeenxoval</a></li>
@@ -27,14 +34,15 @@ export function StoreFooter() {
           </ul>
         </div>
         <div>
-          <h2 className="text-lg text-white">Institucional</h2>
+          <h2 className="text-xl text-sol">Institucional</h2>
           <ul className="mt-3 flex flex-col gap-2 text-[0.95rem]">
             <li><Link href="/termos/" className="hover:text-white hover:underline">Termos de uso</Link></li>
             <li><Link href="/privacidade/" className="hover:text-white hover:underline">Política de privacidade</Link></li>
           </ul>
         </div>
       </div>
-      <p className="border-t border-white/10 px-5 py-5 text-center text-xs text-white/60">© {new Date().getFullYear()} Art Bebê. Todos os direitos reservados.</p>
+      <p className="border-t border-white/10 px-5 py-5 text-center text-sm text-white/70">© {new Date().getFullYear()} Art Bebê · CNPJ 35.248.741/0001-70 · São Paulo, SP</p>
+      </div>
     </footer>
   );
 }
