@@ -157,3 +157,18 @@ A pessoa cria conta no site (como cliente) → **Painel → Equipe e acessos** �
 - **Fotos**: os produtos importados usam fotos hospedadas na Nuvemshop. Antes de cancelar a loja antiga,
   envie as fotos pelo Painel → Produtos (passam a ficar no Supabase).
 - Revisar com o contador/advogado os textos de **/termos**, **/privacidade** e **/trocas**.
+
+## Teste de carga e de permissões
+A função `teste-carga` simula, ao mesmo tempo, 10 donos usando todas as telas do sistema, 2 do atendimento, 2 da produção,
+3 clientes e 2 visitantes tentando abrir o que não podem. As contas de teste (`carga-*@teste.artbebe.com.br`) têm senha
+aleatória que nunca sai do Supabase e ficam BLOQUEADAS no fim; os rascunhos e contas criados no teste são apagados.
+Para rodar de novo (SQL Editor), e ler o resultado uns 90 segundos depois:
+```sql
+select net.http_post(url := 'https://SEU-PROJETO.supabase.co/functions/v1/teste-carga',
+  body := '{"duracao":60,"donos":10}'::jsonb,
+  headers := jsonb_build_object('Content-Type','application/json','x-cron-secret', public.internal_secret('cron_secret')),
+  timeout_milliseconds := 145000);
+select content::jsonb - 'linhas' from net._http_response order by id desc limit 1;
+```
+Observação: a checagem "status das integrações" pode acusar "Rate limit" (limite do Supabase para uma função chamar
+outra) e a de "dados de todos os clientes" acusa o próprio cadastro dos clientes 2 e 3; os dois não são vazamento.

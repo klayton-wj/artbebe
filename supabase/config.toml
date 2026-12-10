@@ -30,3 +30,6 @@ verify_jwt = true
 
 [functions.ia-analise]
 verify_jwt = true
+
+[functions.teste-carga]
+verify_jwt = false
