@@ -37,7 +37,7 @@ export function HeroCarousel({ className }: { className?: string }) {
           const tint = THEME_BG[b.theme ?? ""] ?? FALLBACK_BG[idx % 4];
           return (
             <div key={b.id} aria-roledescription="slide" aria-label={`${idx + 1} de ${banners.length}: ${b.title}`} aria-hidden={idx !== i}
-              className={cn("relative flex min-h-[520px] w-full shrink-0 flex-col overflow-hidden md:min-h-[460px] md:flex-row md:items-center", img && "justify-end md:justify-start", !img && tint)}>
+              className={cn("relative flex w-full shrink-0 flex-col overflow-hidden md:min-h-[460px] md:flex-row md:items-center", img && "justify-end md:justify-start", !img && tint)}>
               {img ? (
                 <picture className="absolute inset-0">
                   {imgMobile && <source media="(max-width: 767px)" srcSet={imgMobile} />}

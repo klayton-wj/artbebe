@@ -151,13 +151,13 @@ export function ProductDetail({ slug, initial }: { slug: string; initial?: Produ
             </fieldset>
           )}
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <div className="flex h-14 items-center rounded-full border-2 border-tinta/15">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex h-14 items-center self-start rounded-full border-2 border-tinta/15">
               <button aria-label="Diminuir" onClick={() => setQty(Math.max(1, qty - 1))} className="grid size-12 place-items-center"><Minus className="size-5" /></button>
               <span className="w-8 text-center text-lg font-extrabold" aria-live="polite">{qty}</span>
               <button aria-label="Aumentar" onClick={() => setQty(qty + 1)} className="grid size-12 place-items-center"><Plus className="size-5" /></button>
             </div>
-            <button onClick={addToCart} className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-rosa px-8 text-lg font-extrabold text-white hover:bg-rosa-escuro">
+            <button onClick={addToCart} className="inline-flex min-h-14 w-full flex-1 items-center justify-center gap-2 rounded-full bg-rosa px-6 text-lg font-extrabold text-white hover:bg-rosa-escuro sm:w-auto">
               <ShoppingBag className="size-5" aria-hidden /> Adicionar ao carrinho
             </button>
           </div>
@@ -166,7 +166,7 @@ export function ProductDetail({ slug, initial }: { slug: string; initial?: Produ
               <Check className="size-5" aria-hidden /> Adicionado. <Link href="/carrinho/" className="underline">Ver carrinho</Link>
             </p>
           )}
-          <a href={whatsappLink(waText)} target="_blank" rel="noreferrer" className="mt-3 inline-block font-bold text-elefante-600 hover:underline">Prefere comprar pelo WhatsApp?</a>
+          <a href={whatsappLink(waText)} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-bold text-elefante-600 hover:underline">Prefere comprar pelo WhatsApp?</a>
 
           {product.production_days > 0 && (
             <p className="mt-6 rounded-2xl bg-nuvem p-4 text-[0.95rem]">Peça feita sob encomenda: produção em até <strong>{product.production_days} dias úteis</strong> depois da confirmação do pagamento, mais o prazo de entrega.</p>

@@ -62,32 +62,32 @@ export function StoreHeader() {
   );
 
   return (
+    <>
+    <TopBar />
     <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_rgba(29,53,87,0.08)]">
-      <TopBar />
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 py-3 lg:gap-8">
-        <button className="lg:hidden" aria-label="Abrir menu" onClick={() => setOpen(true)}><Menu className="size-7" /></button>
-        <Logo size={60} />
+      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-5 lg:gap-8 lg:py-3">
+        <button className="-ml-1 grid size-11 place-items-center lg:hidden" aria-label="Abrir menu" onClick={() => setOpen(true)}><Menu className="size-7" /></button>
+        <span className="lg:hidden"><Logo size={44} /></span><span className="hidden lg:block"><Logo size={60} /></span>
         <div className="hidden flex-1 lg:block">{searchBox}</div>
-        <nav className="ml-auto flex items-center gap-5 text-sm font-bold lg:ml-0">
+        <nav className="ml-auto flex items-center gap-1 text-sm font-bold sm:gap-4 lg:ml-0">
           {isStaff && (
-            <Link href={profile?.role === "ADMIN" ? "/painel/" : "/pedidos/"} className="flex items-center gap-1.5 rounded-full bg-sol px-3 py-2 text-tinta hover:bg-sol/80">
+            <Link href={profile?.role === "ADMIN" ? "/painel/" : "/pedidos/"} className="hidden items-center gap-1.5 rounded-full bg-sol px-3 py-2 text-tinta hover:bg-sol/80 sm:flex">
               <LayoutDashboard className="size-5" aria-hidden />{profile?.role === "ADMIN" ? "Painel" : "Pedidos"}
             </Link>
           )}
-          <Link href={profile ? "/minha-conta/" : "/entrar/"} className="flex items-center gap-2 hover:text-rosa">
+          <Link href={profile ? "/minha-conta/" : "/entrar/"} aria-label={profile ? "Minha conta" : "Entrar ou cadastrar"} className="flex min-h-11 min-w-11 items-center justify-center gap-2 hover:text-rosa">
             <UserRound className="size-7" aria-hidden />
             <span className="hidden flex-col leading-tight sm:flex">
               <span className="text-xs font-semibold text-tinta-soft">{profile ? "Olá," : "Entre ou"}</span>
               {profile ? profile.full_name.split(" ")[0] : "cadastre-se"}
             </span>
           </Link>
-          <Link href="/carrinho/" className="relative hover:text-rosa" aria-label="Carrinho">
+          <Link href="/carrinho/" className="relative grid size-11 place-items-center hover:text-rosa" aria-label="Carrinho">
             <ShoppingBag className="size-7" />
-            {count > 0 && <span className="absolute -right-2 -top-1.5 grid min-w-5 place-items-center rounded-full bg-rosa px-1 text-xs font-extrabold text-white">{count}</span>}
+            {count > 0 && <span className="absolute -right-0.5 top-0 grid min-w-5 place-items-center rounded-full bg-rosa px-1 text-xs font-extrabold text-white">{count}</span>}
           </Link>
         </nav>
       </div>
-      <div className="px-5 pb-3 lg:hidden">{searchBox}</div>
 
       <nav aria-label="Categorias" className="hidden border-t border-tinta/8 lg:block">
         <ul className="mx-auto flex max-w-7xl items-center gap-2 px-5 py-2.5 text-[0.95rem] font-extrabold">
@@ -104,7 +104,7 @@ export function StoreHeader() {
       <div className={cn("fixed inset-0 z-50 lg:hidden", open ? "visible" : "invisible")} aria-hidden={!open}>
         <div className={cn("absolute inset-0 bg-tinta/40 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
         <div className={cn("absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col bg-white p-5 transition-transform", open ? "translate-x-0" : "-translate-x-full")}>
-          <div className="flex items-center justify-between"><Logo size={44} /><button aria-label="Fechar menu" onClick={() => setOpen(false)}><X className="size-7" /></button></div>
+          <div className="flex items-center justify-between"><Logo size={44} /><button aria-label="Fechar menu" onClick={() => setOpen(false)} className="grid size-11 place-items-center"><X className="size-7" /></button></div>
           <ul className="mt-6 flex flex-col text-lg font-bold">
             <li><Link onClick={() => setOpen(false)} href="/produtos/" className="block border-b border-tinta/8 py-3">Todos os produtos</Link></li>
             {cats.map((c) => (
@@ -116,5 +116,7 @@ export function StoreHeader() {
         </div>
       </div>
     </header>
+    <div className="bg-white px-4 pb-3 pt-1 lg:hidden">{searchBox}</div>
+    </>
   );
 }

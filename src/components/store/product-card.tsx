@@ -13,7 +13,7 @@ export function ProductCard({ product, seed = 0, wholesaleFrom }: { product: Pro
     ?? product.product_variants[0]?.compare_at_price_cents;
   const off = compare && compare > price ? Math.round((1 - price / compare) * 100) : 0;
   return (
-    <Link href={productHref(product.slug)} className="group flex h-full flex-col rounded-[1.75rem] bg-white p-3 shadow-[0_1px_0_rgba(31,51,84,.06),0_12px_30px_-18px_rgba(31,51,84,.35)] transition-transform hover:-translate-y-1">
+    <Link href={productHref(product.slug)} className="group flex h-full flex-col rounded-[1.5rem] bg-white p-2 sm:rounded-[1.75rem] sm:p-3 shadow-[0_1px_0_rgba(31,51,84,.06),0_12px_30px_-18px_rgba(31,51,84,.35)] transition-transform hover:-translate-y-1">
       <div className={cn("relative aspect-square overflow-hidden rounded-[1.4rem]", TINTS[seed % TINTS.length])}>
         <ProductImage src={product.images[0]} alt={product.name} seed={seed} className="transition-transform duration-500 group-hover:scale-105" />
         <div className="absolute left-2.5 top-2.5 flex flex-col items-start gap-1.5">
@@ -24,10 +24,10 @@ export function ProductCard({ product, seed = 0, wholesaleFrom }: { product: Pro
       <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3">
         <h3 className="line-clamp-2 min-h-[2.6em] font-sans text-[0.95rem] font-bold leading-snug group-hover:text-rosa">{product.name}</h3>
         <p className="mt-2 min-h-5 text-sm text-tinta-soft">{off >= 5 && compare ? <span className="line-through">{brl(compare)}</span> : many ? "a partir de" : " "}</p>
-        <p className="font-display text-2xl leading-tight text-tinta">{brl(price)}</p>
+        <p className="font-display text-xl leading-tight text-tinta sm:text-2xl">{brl(price)}</p>
         {wholesaleFrom !== undefined && <p className="text-sm font-extrabold text-rosa">Atacado: {brl(wholesaleFrom)}</p>}
-        <span className="mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-tinta text-[0.95rem] font-extrabold text-white transition-colors group-hover:bg-rosa">
-          {many ? "Escolher opção" : "Comprar"}
+        <span className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-tinta px-2 text-sm font-extrabold sm:min-h-12 sm:text-[0.95rem] text-white transition-colors group-hover:bg-rosa">
+          {many ? "Ver opções" : "Comprar"}
         </span>
       </div>
     </Link>

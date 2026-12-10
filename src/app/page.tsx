@@ -76,7 +76,7 @@ export default function Home() {
               return (
                 <li key={c.slug}>
                   <Link href={`/produtos/?categoria=${c.slug}`} className="group flex flex-col items-center gap-3 text-center">
-                    <span className={cn("relative block aspect-square w-full max-w-56 rounded-full", look.tint)}>
+                    <span className={cn("relative block aspect-square w-full max-w-40 rounded-full sm:max-w-56", look.tint)}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={look.photo} alt="" className="absolute inset-3 size-[calc(100%-1.5rem)] rounded-full object-cover transition-transform duration-500 group-hover:scale-105" />
                       <span className="stitch-in pointer-events-none absolute inset-0 rounded-full text-tinta/20" aria-hidden />
