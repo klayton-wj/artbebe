@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, Plus, Sparkles, Trash2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Btn as Button } from "@/components/erp/kit";
 import { Alert, CheckField, SelectField, TextField } from "@/components/ui/field";
 import { ProductImage } from "@/components/store/product-image";
 import { Badge, Drawer, SectionHeader, Stat, centsToInput, inputToCents } from "./ui";
@@ -11,49 +11,6 @@ import { friendlyError } from "@/lib/supabase/errors";
 import { callFunction, uploadImage } from "@/lib/functions";
 import { maskCnpj, maskPhone } from "@/lib/validators/documents";
 import { brl, cn, whatsappLink } from "@/lib/utils";
-
-// ============================================================ Visão geral
-type Summary = { orders_today: number; revenue_month_cents: number; to_ship: number; late: number; awaiting_payment: number; pending_resellers: number; active_products: number; low_stock: number };
-
-export function VisaoGeral({ go }: { go: (s: string) => void }) {
-  const [s, setS] = useState<Summary | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    getSupabase().rpc("dashboard_summary").then(({ data, error }) => { if (error) setError(friendlyError(error)); setS(data as Summary); });
-  }, []);
-  return (
-    <div>
-      <SectionHeader title="Visão geral" text="O que precisa da sua atenção hoje." />
-      {error && <div className="mt-6"><Alert tone="error">{error} — rode a migration 0006 no Supabase.</Alert></div>}
-      <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Pedidos hoje" value={s?.orders_today ?? "–"} />
-        <Stat label="Faturamento do mês" value={s ? brl(s.revenue_month_cents) : "–"} />
-        <Stat label="Para enviar" value={s?.to_ship ?? "–"} />
-        <Stat label="Atrasados" value={s?.late ?? "–"} tone={s?.late ? "danger" : undefined} />
-      </div>
-      <ul className="mt-8 flex flex-col gap-2">
-        {!!s?.pending_resellers && <Todo text={`${s.pending_resellers} revendedor(es) aguardando aprovação`} action="Revisar" onClick={() => go("revendedores")} />}
-        {!!s?.awaiting_payment && <Todo text={`${s.awaiting_payment} pedido(s) aguardando pagamento`} action="Ver pedidos" href="/pedidos/" />}
-        {!!s?.low_stock && <Todo text={`${s.low_stock} item(ns) de estoque abaixo do mínimo`} action="Ver" onClick={() => go("produtos")} />}
-        <Todo text={`${s?.active_products ?? "–"} produtos no site`} action="Cadastrar produto" onClick={() => go("produtos")} />
-      </ul>
-      <div className="mt-8 rounded-3xl bg-elefante-100 p-6">
-        <p className="font-display text-2xl">Central de Pedidos</p>
-        <p className="mt-1 max-w-xl text-tinta-soft">Área separada para quem separa, borda e envia. A equipe de atendimento e produção vê só os pedidos, sem acesso a preços de custo e configurações.</p>
-        <Link href="/pedidos/" className="mt-4 inline-flex min-h-12 items-center rounded-full bg-tinta px-6 font-bold text-white">Abrir Central de Pedidos</Link>
-      </div>
-    </div>
-  );
-}
-function Todo({ text, action, onClick, href }: { text: string; action: string; onClick?: () => void; href?: string }) {
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-white px-4 py-2 sm:px-5">
-      <span>{text}</span>
-      {href ? <Link href={href} className="inline-flex min-h-11 items-center font-bold text-elefante-600 hover:underline">{action}</Link>
-        : <button onClick={onClick} className="min-h-11 font-bold text-elefante-600 hover:underline">{action}</button>}
-    </li>
-  );
-}
 
 // ============================================================ Banners
 type BannerRow = { id?: string; title: string; subtitle: string | null; cta_label: string | null; cta_href: string | null; image_url: string | null; side_image_url: string | null; theme: string; sort_order: number; active: boolean; dark_text: boolean };
@@ -114,7 +71,7 @@ export function Banners() {
       {error && <div className="mt-6"><Alert tone="error">{error}</Alert></div>}
       <ul className="mt-6 flex flex-col gap-2">
         {rows.map((b, i) => (
-          <li key={b.id} className={cn("flex items-center gap-4 rounded-2xl bg-white p-3", !b.active && "opacity-60")}>
+          <li key={b.id} className={cn("flex items-center gap-4 rounded-xl border border-linha bg-white p-3", !b.active && "opacity-60")}>
             <span className="size-16 shrink-0 overflow-hidden rounded-xl"><ProductImage src={b.side_image_url || b.image_url} alt="" seed={i} /></span>
             <span className="min-w-0 flex-1"><span className="block truncate font-bold">{b.title}</span><span className="block truncate text-sm text-tinta-soft">{b.subtitle}</span></span>
             {!b.active && <Badge>Desligado</Badge>}
@@ -205,7 +162,7 @@ export function Cupons() {
       </SectionHeader>
       {error && <div className="mt-6"><Alert tone="error">{error}</Alert></div>}
 
-      <div className="mt-6 rounded-3xl bg-algodao-100 p-6">
+      <div className="mt-6 rounded-xl bg-algodao-100 p-6">
         <p className="font-display text-2xl">Ideias de campanha com IA</p>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
           <TextField label="Objetivo do mês" optional value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Ex.: vender mais kits de berço no Dia das Mães" className="flex-1" />
@@ -214,7 +171,7 @@ export function Cupons() {
         {ideas.length > 0 && (
           <ul className="mt-4 grid gap-3 md:grid-cols-3">
             {ideas.map((i) => (
-              <li key={i.code} className="flex flex-col gap-2 rounded-2xl bg-white p-4">
+              <li key={i.code} className="flex flex-col gap-2 rounded-xl border border-linha bg-white p-4">
                 <p className="font-mono text-lg font-bold">{i.code}</p>
                 <p className="text-[0.95rem]">{i.description}</p>
                 <p className="text-sm text-tinta-soft">{i.reason}</p>
@@ -226,9 +183,9 @@ export function Cupons() {
       </div>
 
       <ul className="mt-6 flex flex-col gap-2">
-        {rows.length === 0 && <li className="rounded-2xl bg-white p-6 text-tinta-soft">Nenhum cupom ainda.</li>}
+        {rows.length === 0 && <li className="rounded-xl border border-linha bg-white p-6 text-tinta-soft">Nenhum cupom ainda.</li>}
         {rows.map((c) => (
-          <li key={c.id} className={cn("flex flex-wrap items-center gap-4 rounded-2xl bg-white px-5 py-4", !c.active && "opacity-60")}>
+          <li key={c.id} className={cn("flex flex-wrap items-center gap-4 rounded-xl border border-linha bg-white px-5 py-4", !c.active && "opacity-60")}>
             <span className="font-mono text-lg font-bold">{c.code}</span>
             <span className="flex-1 text-[0.95rem]">{c.discount_type === "PERCENTUAL" ? `${c.discount_value}% off` : c.discount_type === "VALOR_FIXO" ? `${brl(c.discount_value)} off` : "Frete grátis"} acima de {brl(c.min_subtotal_cents)} · usado {c.uses ?? 0}x</span>
             {c.audience && <Badge tone={c.audience === "ATACADO" ? "pink" : "info"}>{c.audience === "ATACADO" ? "Atacado" : "Varejo"}</Badge>}
@@ -306,9 +263,9 @@ export function Revendedores() {
       </SectionHeader>
       {error && <div className="mt-6"><Alert tone="error">{error}</Alert></div>}
       <ul className="mt-8 flex flex-col gap-3">
-        {rows.length === 0 && <li className="rounded-2xl bg-white p-6 text-tinta-soft">{filter === "EM_ANALISE" ? "Nenhum cadastro aguardando." : "Nenhum revendedor aprovado ainda."}</li>}
+        {rows.length === 0 && <li className="rounded-xl border border-linha bg-white p-6 text-tinta-soft">{filter === "EM_ANALISE" ? "Nenhum cadastro aguardando." : "Nenhum revendedor aprovado ainda."}</li>}
         {rows.map((r) => (
-          <li key={r.id} className="grid gap-4 rounded-2xl bg-white p-5 md:grid-cols-[1fr_auto] md:items-center">
+          <li key={r.id} className="grid gap-4 rounded-xl border border-linha bg-white p-5 md:grid-cols-[1fr_auto] md:items-center">
             <div>
               <p className="font-display text-lg">{r.companies?.trade_name || r.companies?.legal_name}</p>
               <p className="text-sm text-tinta-soft">{r.companies && maskCnpj(r.companies.cnpj)} · {r.companies?.legal_name}{r.companies?.business_type && ` · ${BUSINESS[r.companies.business_type]}`}</p>
@@ -356,7 +313,7 @@ export function Equipe() {
       <SectionHeader title="Equipe e acessos" text="O dono vê tudo. Atendimento e Produção entram direto na Central de Pedidos e não veem custos, configurações nem este painel." />
       {error && <div className="mt-6"><Alert tone="error">{error}</Alert></div>}
       {ok && <div className="mt-6"><Alert tone="ok">{ok}</Alert></div>}
-      <div className="mt-6 grid gap-3 rounded-3xl bg-white p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <div className="mt-6 grid gap-3 rounded-xl border border-linha bg-white p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <TextField label="E-mail da pessoa" type="email" value={email} onChange={(e) => setEmail(e.target.value)} hint="Ela precisa ter criado conta no site antes." />
         <SelectField label="Acesso" value={role} onChange={(e) => setRole(e.target.value)}>
           <option value="ATENDIMENTO">{ROLE_LABEL.ATENDIMENTO}</option><option value="PRODUCAO">{ROLE_LABEL.PRODUCAO}</option><option value="ADMIN">{ROLE_LABEL.ADMIN}</option>
@@ -365,7 +322,7 @@ export function Equipe() {
       </div>
       <ul className="mt-6 flex flex-col gap-2">
         {rows.map((m) => (
-          <li key={m.id} className="flex flex-wrap items-center gap-4 rounded-2xl bg-white px-5 py-4">
+          <li key={m.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-linha bg-white px-5 py-4">
             <span className="flex-1"><strong>{m.full_name}</strong><span className="block text-sm text-tinta-soft">{m.email}</span></span>
             <Badge tone={m.role === "ADMIN" ? "pink" : "info"}>{ROLE_LABEL[m.role] ?? m.role}</Badge>
             {m.role !== "ADMIN" && <button onClick={() => give(m.email, "CLIENTE")} className="text-sm font-bold text-erro hover:underline">Remover acesso</button>}
@@ -377,7 +334,7 @@ export function Equipe() {
 }
 
 // ============================================================ Integrações
-type IntegrationKey = "mercado_pago" | "melhor_envio" | "email" | "whatsapp" | "nfe" | "gemini" | "marketplaces";
+type IntegrationKey = "mercado_pago" | "melhor_envio" | "email" | "whatsapp" | "nfe" | "ia" | "marketplaces";
 const INTEGRATIONS: { key: IntegrationKey; name: string; what: string; steps: string[] }[] = [
   { key: "mercado_pago", name: "Mercado Pago", what: "Pix, cartão em até 12x e boleto no site. O pedido muda para Pago sozinho.",
     steps: ["No Mercado Pago: Seu negócio → Configurações → Credenciais de produção → copie o Access Token.", "Supabase → Edge Functions → Secrets: MP_ACCESS_TOKEN e SITE_URL (endereço do site, sem barra no fim).", "Webhooks do Mercado Pago: aponte para a função mp-webhook e copie a assinatura secreta para MP_WEBHOOK_SECRET.", "Volte aqui e ligue \"Pagamento online\" em Configurações."] },
@@ -389,8 +346,8 @@ const INTEGRATIONS: { key: IntegrationKey; name: string; what: string; steps: st
     steps: ["No Meta Business: WhatsApp → API → número da empresa. Copie o token permanente e o Phone number ID.", "Crie os 7 modelos com os nomes: pedido_recebido, pagamento_aprovado, pedido_pronto, pedido_enviado, avaliar, carrinho_abandonado, revenda_aprovada.", "Secrets: WHATSAPP_TOKEN e WHATSAPP_PHONE_ID. Ligue \"Avisos por WhatsApp\" em Configurações."] },
   { key: "nfe", name: "Nota fiscal (NF-e)", what: "Emite a nota do pedido com um toque na Central de Pedidos.",
     steps: ["Contrate a Focus NFe e envie o certificado A1 da empresa por lá.", "Secrets: FOCUS_NFE_TOKEN, FOCUS_NFE_CNPJ e FOCUS_NFE_AMBIENTE (homologacao para testar, producao para valer).", "Confira com o contador o NCM padrão e o CSOSN (Simples Nacional) em Configurações."] },
-  { key: "gemini", name: "Google Gemini (IA)", what: "Preenche produtos, escreve banners e sugere cupons. Recebe só dados de produto.",
-    steps: ["Chave grátis no Google AI Studio → secret GEMINI_API_KEY."] },
+  { key: "ia", name: "Inteligência artificial (grátis)", what: "Análise de vendas, lucro e buscas; preenche produtos, banners e cupons. Recebe só dados de produto, nunca de clientes.",
+    steps: ["Gemini: chave grátis em aistudio.google.com → secret GEMINI_API_KEY.", "Reserva 1 — Groq: chave grátis em console.groq.com → secret GROQ_API_KEY.", "Reserva 2 — OpenRouter: chave grátis em openrouter.ai → secret OPENROUTER_API_KEY.", "Com mais de uma chave, se uma IA estiver no limite do plano grátis, o sistema usa a próxima sozinho."] },
   { key: "marketplaces", name: "Mercado Livre, Shopee e Magalu", what: "Pedidos caem na Central com a aba de cada canal; estoque sincronizado.",
     steps: ["Use um integrador (Bling, Tiny ou Make) ligado às suas contas nos marketplaces.", "No integrador, configure o envio de pedidos para o endereço abaixo, com o cabeçalho x-integration-secret.", "Para estoque, o integrador consulta o mesmo endereço com action \"estoque\"."] },
 ];
@@ -419,7 +376,7 @@ export function Integracoes() {
         {INTEGRATIONS.map((i) => {
           const s = ok(i.key);
           return (
-            <li key={i.key} className="flex flex-col gap-2 rounded-3xl bg-white p-5 sm:p-6">
+            <li key={i.key} className="flex flex-col gap-2 rounded-xl border border-linha bg-white p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <p className="font-display text-xl">{i.name}</p>
                 {s === null ? <Badge tone="info">Via integrador</Badge> : s ? <Badge tone="ok">Conectado</Badge> : <Badge tone="warn">Falta a chave</Badge>}
@@ -433,7 +390,7 @@ export function Integracoes() {
                 <ol className="ml-5 list-decimal space-y-1.5 text-[0.95rem]">{i.steps.map((st) => <li key={st}>{st}</li>)}</ol>
               )}
               {i.key === "marketplaces" && open === i.key && (
-                <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-nuvem p-4 text-sm">
+                <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-nevoa p-4 text-sm">
                   <p className="font-bold">Endereço para o integrador</p>
                   <code className="break-all rounded-xl bg-white p-2">{endpoint}</code>
                   <p className="font-bold">Segredo (x-integration-secret)</p>
@@ -461,10 +418,11 @@ type Settings = {
   payments_online_enabled: boolean; max_installments: number;
   notify_email_enabled: boolean; notify_whatsapp_enabled: boolean; abandoned_cart_hours: number; review_request_days: number;
   ga4_id: string | null; meta_pixel_id: string | null; nfe_enabled: boolean; nfe_auto_on_paid: boolean; default_ncm: string | null;
+  company_legal_name: string | null; company_cnpj: string | null; company_ie: string | null; company_address: string | null; company_email: string | null; catalog_payment_text: string | null;
 };
 function Group({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl bg-white p-5 sm:p-6">
+    <section className="rounded-xl border border-linha bg-white p-5 sm:p-6">
       <h2 className="text-2xl">{title}</h2>{text && <p className="mt-1 text-sm text-tinta-soft">{text}</p>}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
     </section>
@@ -488,6 +446,15 @@ export function Configuracoes() {
       <SectionHeader title="Configurações da loja" text="O que estiver desligado aqui não aparece para o cliente." />
       {msg && <div className="mt-6"><Alert tone={msg.tone}>{msg.text}</Alert></div>}
       <div className="mt-8 flex max-w-3xl flex-col gap-4">
+        <Group title="Dados da empresa" text="Aparecem no catálogo de revenda, nos documentos impressos e no rodapé.">
+          <TextField label="Razão social" optional value={s.company_legal_name ?? ""} onChange={(e) => set({ company_legal_name: e.target.value || null })} />
+          <TextField label="CNPJ" optional value={s.company_cnpj ?? ""} onChange={(e) => set({ company_cnpj: e.target.value || null })} />
+          <TextField label="Inscrição estadual" optional value={s.company_ie ?? ""} onChange={(e) => set({ company_ie: e.target.value || null })} />
+          <TextField label="E-mail comercial" optional type="email" value={s.company_email ?? ""} onChange={(e) => set({ company_email: e.target.value || null })} />
+          <TextField label="Endereço da fábrica" optional value={s.company_address ?? ""} onChange={(e) => set({ company_address: e.target.value || null })} className="sm:col-span-2" />
+          <TextField label="Formas de pagamento no catálogo" optional value={s.catalog_payment_text ?? ""} onChange={(e) => set({ catalog_payment_text: e.target.value || null })} className="sm:col-span-2"
+            hint="Ex.: Pix com 5% de desconto, cartão em até 3x sem juros, boleto para revendedoras com cadastro" />
+        </Group>
         <Group title="Loja e entrega">
           <TextField label="WhatsApp da loja" inputMode="numeric" value={s.whatsapp_number ?? ""} onChange={(e) => set({ whatsapp_number: e.target.value.replace(/\D/g, "") })} hint="Com 55 e DDD" />
           <TextField label="Prazo para postar (dias úteis)" inputMode="numeric" value={String(s.site_handling_business_days)} onChange={(e) => set({ site_handling_business_days: Number(e.target.value) || 0 })} hint="Peças sob encomenda somam os dias de produção" />
@@ -519,7 +486,7 @@ export function Configuracoes() {
         <Group title="Medição e anúncios" text="Só são ligados depois que o visitante aceita o aviso de cookies.">
           <TextField label="Google Analytics 4 (ID)" optional placeholder="G-XXXXXXXXXX" value={s.ga4_id ?? ""} onChange={(e) => set({ ga4_id: e.target.value.trim().toUpperCase() || null })} />
           <TextField label="Pixel da Meta (ID)" optional inputMode="numeric" value={s.meta_pixel_id ?? ""} onChange={(e) => set({ meta_pixel_id: e.target.value.replace(/\D/g, "") || null })} />
-          <p className="text-sm sm:col-span-2">Feed de produtos para Google Shopping e catálogo do Instagram: <code className="break-all rounded bg-nuvem px-1.5 py-0.5">{typeof window !== "undefined" ? `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ""}/feeds/google.xml` : "/feeds/google.xml"}</code></p>
+          <p className="text-sm sm:col-span-2">Feed de produtos para Google Shopping e catálogo do Instagram: <code className="break-all rounded bg-nevoa px-1.5 py-0.5">{typeof window !== "undefined" ? `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ""}/feeds/google.xml` : "/feeds/google.xml"}</code></p>
         </Group>
         <div className="sticky bottom-3 z-10"><Button onClick={save} loading={busy} className="w-full shadow-lg sm:w-auto">Salvar configurações</Button></div>
       </div>

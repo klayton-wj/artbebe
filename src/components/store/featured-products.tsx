@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ProductCard } from "./product-card";
 import { fetchProducts, fetchWholesalePrices, type Product } from "@/lib/catalog";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export function ProductGrid({ categorySlug, q, featured, limit }: { categorySlug?: string; q?: string; featured?: boolean; limit?: number }) {
   const [products, setProducts] = useState<Product[] | null>(null);
@@ -13,6 +14,8 @@ export function ProductGrid({ categorySlug, q, featured, limit }: { categorySlug
     fetchProducts({ categorySlug, q, featured }).then(async (list) => {
       if (!alive) return;
       const shown = limit ? list.slice(0, limit) : list;
+      // Registra o termo buscado (sem dado pessoal) para o painel ver o que os clientes procuram
+      if (q && q.trim().length >= 2 && isSupabaseConfigured) getSupabase().rpc("log_search", { p_term: q, p_results: list.length }).then(() => {}, () => {});
       setProducts(shown);
       setWholesale(await fetchWholesalePrices(shown.flatMap((p) => p.product_variants.map((v) => v.id))));
     });

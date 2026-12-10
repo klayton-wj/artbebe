@@ -46,7 +46,6 @@ async function requireRole(req: Request, roles: string[]) {
 }
 
 const CHECKS: Record<string, string[]> = {
-  gemini: ["GEMINI_API_KEY"],
   melhor_envio: ["MELHOR_ENVIO_TOKEN", "MELHOR_ENVIO_CEP_ORIGEM"],
   mercado_pago: ["MP_ACCESS_TOKEN"],
   mp_webhook: ["MP_WEBHOOK_SECRET"],
@@ -62,6 +61,7 @@ Deno.serve(async (req) => {
     await requireRole(req, ["ADMIN"]);
     const status: Record<string, boolean> = {};
     for (const [k, names] of Object.entries(CHECKS)) status[k] = names.every((n) => !!Deno.env.get(n));
+    status.ia = ["GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"].some((n) => !!Deno.env.get(n));
     status.nfe_producao = Deno.env.get("FOCUS_NFE_AMBIENTE") === "producao";
     return json({ status });
   } catch (e) {

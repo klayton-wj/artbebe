@@ -25,6 +25,9 @@
   --color-linho: #f3ece3;
   --color-erro: #b4233c;
   --color-ok: #2f7d5b;
+  --color-nevoa: #f2f5f9;        /* fundo do sistema de gestão */
+  --color-linha: #e2e8f0;        /* bordas finas */
+  --color-marinho: #172843;      /* menu lateral do sistema */
 
   --font-sans: "Nunito Variable", system-ui, sans-serif;
   --font-script: "Dancing Script Variable", cursive;
@@ -66,3 +69,53 @@
 @media (max-width: 639px) {
   input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
 }
+
+/* ---------- Sistema de gestão (painel, pedidos) ---------- */
+.erp { background: var(--color-nevoa); font-size: 0.9375rem; line-height: 1.5; }
+.erp h2, .erp h3 { font-family: var(--font-sans); font-weight: 800; letter-spacing: 0; line-height: 1.25; }
+.erp h1 { line-height: 1.1; }
+.num { font-variant-numeric: tabular-nums; }
+@media print { .erp { background: #fff; } }
+.erp :is(input, select, textarea).border-2 { border-width: 1px; border-color: var(--color-linha); border-radius: 0.5rem; }
+.erp :is(input, select).min-h-12 { min-height: 2.75rem; }
+
+/* ---------- Etiquetas (código de barras + QR) ---------- */
+.labels { display: grid; gap: 6px; }
+.labels-a4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.labels-termica { grid-template-columns: minmax(0, 220px); }
+.labels-termica-dupla { grid-template-columns: repeat(2, minmax(0, 220px)); }
+.label { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; background: #fff; color: #000;
+  border: 1px dashed #c4cfdc; border-radius: 6px; padding: 6px 8px; aspect-ratio: 5 / 3; overflow: hidden; font-family: var(--font-sans); }
+.label-top { display: flex; justify-content: space-between; gap: 4px; min-height: 0; }
+.label-brand { font-family: var(--font-display); font-size: 9px; line-height: 1; color: #1f3354; }
+.label-name { font-size: 10px; font-weight: 800; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.label-meta { font-size: 8.5px; line-height: 1.2; }
+.label-price { font-size: 12px; font-weight: 900; line-height: 1.1; }
+.label-qr { flex-shrink: 0; }
+.label-bar { width: 100%; height: 30%; }
+@page etiqueta-a4 { size: A4; margin: 10mm 7mm; }
+@page etiqueta-termica { size: 50mm 30mm; margin: 0; }
+@page etiqueta-dupla { size: 104mm 30mm; margin: 0; }
+@media print {
+  .labels { gap: 0; }
+  .labels-a4 { page: etiqueta-a4; column-gap: 2mm; }
+  .labels-a4 .label { height: 34.5mm; aspect-ratio: auto; border: none; break-inside: avoid; }
+  .labels-termica { page: etiqueta-termica; grid-template-columns: 50mm; }
+  .labels-termica .label { width: 50mm; height: 30mm; aspect-ratio: auto; border: none; border-radius: 0; break-after: page; }
+  .labels-termica-dupla { page: etiqueta-dupla; grid-template-columns: 50mm 50mm; column-gap: 4mm; }
+  .labels-termica-dupla .label { width: 50mm; height: 30mm; aspect-ratio: auto; border: none; border-radius: 0; }
+}
+
+/* ---------- Catálogo A4 ---------- */
+.catalog .cat-page { min-height: 297mm; box-shadow: 0 2px 14px rgba(23, 40, 67, .12); }
+.catalog .cat-flow { box-shadow: 0 2px 14px rgba(23, 40, 67, .12); }
+.catalog img { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@page catalogo { size: A4; margin: 0; }
+@media print {
+  .catalog { page: catalogo; max-width: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .catalog .cat-page { height: 297mm; min-height: 0; box-shadow: none; break-after: page; }
+  .catalog .cat-flow { box-shadow: none; break-after: page; }
+  .catalog .cat-card { break-inside: avoid; }
+  .catalog .cat-band { break-after: avoid; }
+}
+@media print { .catalog > :last-child { break-after: auto; } }

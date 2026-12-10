@@ -34,8 +34,12 @@ Rode cada arquivo **uma vez**, nesta ordem (copiar tudo → colar → **Run** �
     financeiro, clientes, NF-e, histórico
 11. `supabase/migrations/20261210001000_segredos_agendamentos.sql` — segredos no Vault e envio automático de avisos
 12. `supabase/migrations/20261210001100_custo_item_privado.sql` — esconde o custo das peças dos clientes
+13. `supabase/migrations/20261210001200_estoque_motivos.sql` — motivos de entrada/saída (rode sozinho, antes do 14)
+14. `supabase/migrations/20261210001300_erp_estoque.sql` — código de barras (EAN interno), fornecedores, entradas/saídas/inventário, NF de compra
+15. `supabase/migrations/20261210001400_erp_financeiro_ia.sql` — contas bancárias, DRE, fluxo de caixa, buscas e visitas da loja, IA, conferência
+16. `supabase/migrations/20261210001500_lucro_funcao_protegida.sql` — troca as views de lucro por função protegida (recomendação de segurança do Supabase)
 
-Já rodou os primeiros numa versão anterior? Rode só os que faltam. (No projeto atual, 1 a 12 já estão aplicados.)
+Já rodou os primeiros numa versão anterior? Rode só os que faltam. (No projeto atual, 1 a 15 já estão aplicados; o 16 está pendente.)
 Se aparecer "already exists", aquele arquivo já tinha sido aplicado: pule para o próximo.
 
 **Virar dono do painel** (troque pelo e-mail da sua conta no site):
@@ -98,10 +102,11 @@ O **Painel → Integrações** mostra o que já está conectado e o passo a pass
 | WhatsApp oficial (Meta) | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Criar os 7 modelos: `pedido_recebido`, `pagamento_aprovado`, `pedido_pronto`, `pedido_enviado`, `avaliar`, `carrinho_abandonado`, `revenda_aprovada` |
 | Nota fiscal (Focus NFe) | `FOCUS_NFE_TOKEN`, `FOCUS_NFE_CNPJ`, `FOCUS_NFE_AMBIENTE` (`homologacao`/`producao`); opcionais `NFE_CSOSN`, `NFE_UF_EMITENTE`, `NFE_NATUREZA` | Conferir NCM e CSOSN com o contador; ligar NF-e em Configurações |
 | Marketplaces (Bling, Tiny ou Make) | — (segredo já gerado no Vault) | Painel → Integrações → "Mercado Livre, Shopee e Magalu" mostra o endereço e o segredo para o integrador |
+| IA grátis (análise e assistente) | `GEMINI_API_KEY` e, de reserva, `GROQ_API_KEY` e `OPENROUTER_API_KEY` (opcionais: `GEMINI_MODEL`, `GROQ_MODEL`, `OPENROUTER_MODEL`) | Se uma estiver no limite do plano grátis, o sistema usa a próxima. A IA recebe só números por produto, nunca dados de clientes |
 | Google Analytics / Pixel da Meta | — | IDs em Configurações; só ligam depois do aceite de cookies |
 | Google Shopping / catálogo do Instagram | — | Cadastrar o feed `https://SEU-DOMINIO/feeds/google.xml` no Merchant Center e no Commerce Manager |
 
-Funções publicadas: `pagamento`, `mp-webhook`, `notificar`, `nfe`, `pedido-externo`, `integracoes`, `frete`, `etiqueta`, `ai-assistente`.
+Funções publicadas: `pagamento`, `mp-webhook`, `notificar`, `nfe`, `pedido-externo`, `integracoes`, `ia-analise`, `frete`, `etiqueta`, `ai-assistente`.
 
 ## 5. Equipe
 
@@ -123,12 +128,24 @@ A pessoa cria conta no site (como cliente) → **Painel → Equipe e acessos** �
 - **Lista de chá de bebê** (`/listas/` para montar, `/lista/?l=...` para os convidados): mostra o que já foi presenteado.
 - **Minha conta**: pedidos com andamento, rastreio e nota fiscal, avaliação depois da entrega, endereços.
 - **LGPD**: aviso de cookies (Analytics e Pixel só depois do aceite), `/privacidade/` e `/trocas/`.
-- **Painel do dono**: produtos, banners, cupons, revendedores, **estoque e ficha técnica**, **produção (quadro)**,
-  **financeiro** (lucro real + contas a pagar/receber), **clientes e recompra**, **catálogo em PDF**, **avaliações**,
-  **avisos automáticos**, integrações, configurações e **histórico de alterações**.
-- **Central de Pedidos**: todos os pedidos com abas por canal (Site, Atacado, Mercado Livre, Shopee, Magalu,
-  WhatsApp), situação, filtros (período, atrasados, prioridade, bordado), ordem por data, prazo, entrega,
-  prioridade e valor, planilha, prioridade e nota interna, NF-e.
+- **Sistema de gestão** (`/painel/`, menu por módulo; Atendimento e Produção veem só o que é deles):
+  - **Visão geral**: vendas do dia e do mês, o que fazer hoje, gráfico de 30 dias, mais vendidos, últimos pedidos.
+  - **Estoque**: posição com valor, giro e "dá para quantos dias", kardex por item, local na prateleira, fornecedores,
+    ficha técnica, etiquetas com código de barras + QR (A4 3×8 ou térmica 50×30). EAN interno gerado sozinho
+    (prefixo 20); quando tiver o EAN da GS1, troque em Estoque → Etiquetas.
+  - **Entradas e NF**: entrada por XML da NF-e (cadastra fornecedor, reconhece itens, custo real com IPI e frete,
+    custo médio, parcelas no contas a pagar), entrada manual, saída (perda, consumo, amostra), inventário por contagem;
+    tudo com número de documento e cancelamento que desfaz o movimento.
+  - **Leitor de código**: câmera do celular, leitor USB/Bluetooth ou digitado, em qualquer tela ("Ler código").
+  - **Financeiro**: resumo com 12 meses, DRE explicada, fluxo de caixa previsto, contas bancárias; contas a pagar
+    e receber com contas repetidas, baixa em lote e planilha.
+  - **Análise com IA**: diagnóstico de cada produto (curva ABC, crescendo, caindo, visto e não vende...), buscas da
+    loja sem resultado e relatório da IA com o que fazer.
+  - **Catálogo de revenda** em A4 com a cara da loja: como funciona, "você paga / sugestão de venda / você ganha", QR.
+  - Produtos, banners, cupons, revendedores, clientes, avaliações, avisos, equipe, integrações, configurações e histórico.
+- **Pedidos**: abas por canal (Site, Atacado, Mercado Livre, Shopee, Magalu, WhatsApp), situação, filtros, ordem por
+  data, prazo, entrega, prioridade e valor; cartões ou tabela; seleção em lote (situação, prioridade, lista de
+  separação, impressão de pedidos); conferência da embalagem lendo os códigos; histórico do pedido; NF-e.
 
 ## Antes de vender de verdade
 

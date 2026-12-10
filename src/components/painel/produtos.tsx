@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ImagePlus, Plus, Sparkles, Trash2, ArrowLeft, ArrowRight, Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Btn as Button } from "@/components/erp/kit";
 import { Alert, CheckField, SelectField, TextField } from "@/components/ui/field";
 import { ProductImage } from "@/components/store/product-image";
 import { Badge, Drawer, SectionHeader, centsToInput, inputToCents } from "./ui";
@@ -85,12 +85,12 @@ export function Produtos() {
       <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Buscar produto" aria-label="Buscar produto"
         className="mt-6 h-11 w-full max-w-sm rounded-full border-2 border-tinta/10 bg-white px-4 focus:border-elefante-600 focus:outline-none" />
       <ul className="mt-4 flex flex-col gap-2">
-        {shown.length === 0 && <li className="rounded-2xl bg-white p-6 text-tinta-soft">Nenhum produto ainda. Clique em &quot;Novo produto&quot;.</li>}
+        {shown.length === 0 && <li className="rounded-xl border border-linha bg-white p-6 text-tinta-soft">Nenhum produto ainda. Clique em &quot;Novo produto&quot;.</li>}
         {shown.map((r, i) => {
           const prices = r.product_variants.filter((v) => v.active).map((v) => v.retail_price_cents);
           return (
             <li key={r.id}>
-              <button onClick={() => setForm(toForm(r))} className={cn("flex w-full items-center gap-4 rounded-2xl bg-white p-3 text-left hover:ring-2 hover:ring-elefante", !r.active && "opacity-60")}>
+              <button onClick={() => setForm(toForm(r))} className={cn("flex w-full items-center gap-4 rounded-xl border border-linha bg-white p-3 text-left hover:ring-2 hover:ring-elefante", !r.active && "opacity-60")}>
                 <span className="size-16 shrink-0 overflow-hidden rounded-xl"><ProductImage src={r.images[0]} alt="" seed={i} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-bold">{r.name}</span>
@@ -278,7 +278,7 @@ function Editor({ initial, cats, onClose, onSaved }: { initial: Form; cats: Cate
           <p className="text-sm text-tinta-soft">Uma linha por cor/tamanho. &quot;Preço de&quot; aparece riscado. Atacado só aparece para revendedores aprovados.</p>
           <div className="mt-3 flex flex-col gap-3">
             {f.variants.map((v, i) => (
-              <div key={v.id ?? i} className="grid grid-cols-2 gap-3 rounded-2xl bg-nuvem p-3 sm:grid-cols-[1.3fr_1fr_.8fr_.8fr_.8fr_auto] sm:items-end">
+              <div key={v.id ?? i} className="grid grid-cols-2 gap-3 rounded-2xl bg-nevoa p-3 sm:grid-cols-[1.3fr_1fr_.8fr_.8fr_.8fr_auto] sm:items-end">
                 <TextField label="Opção (cor/tamanho)" value={v.name} onChange={(e) => setVar(i, { name: e.target.value })} placeholder="Rosa" />
                 <TextField label="Código (SKU)" value={v.sku} onChange={(e) => setVar(i, { sku: e.target.value.toUpperCase() })} placeholder="AB-LEN-ROSA" />
                 <TextField label="Preço (R$)" inputMode="decimal" value={v.retail} onChange={(e) => setVar(i, { retail: e.target.value })} placeholder="135,00" />

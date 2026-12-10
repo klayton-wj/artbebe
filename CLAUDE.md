@@ -43,7 +43,8 @@ Next.js 16 (App Router, `output: "export"`) · TypeScript · Tailwind CSS 4 · c
    Rotas dinâmicas precisam de `generateStaticParams` (build) ou query string (`/produto/?slug=`).
 
 ## Papéis e áreas
-- `ADMIN` = dono: `/painel/` + `/pedidos/`. `ATENDIMENTO` e `PRODUCAO`: só `/pedidos/` (redirecionados pelo `RequireAuth roles`).
+- `ADMIN` = dono: tudo. `ATENDIMENTO`: pedidos e clientes. `PRODUCAO`: pedidos, produção, estoque e entradas.
+  O menu (`components/erp/shell.tsx`, `NAV_GROUPS.roles`) esconde o resto; o banco confere de novo em cada RPC/RLS.
 - A proteção real é o RLS/RPC: `admin_save_product`, `set_role_by_email` exigem ADMIN; `create_manual_order` ADMIN/ATENDIMENTO.
 - IA (Gemini, plano grátis): só recebe dados de PRODUTO, nunca de clientes/pedidos.
 
@@ -66,17 +67,22 @@ Next.js 16 (App Router, `output: "export"`) · TypeScript · Tailwind CSS 4 · c
 supabase/migrations/   0001 core · 0002 marketplaces · 0003 lucro/recompra · 0004 grants · 0005 vitrine · 0006 painel/central/envios
                        · 0008 canal Magalu · 0009 loja+SaaS completo (prioridade, avisos, lista de chá, avaliações, financeiro,
                        clientes, NF-e, histórico) · 0010 segredos no Vault + cron de avisos · 0011 custo do item só para equipe
+                       · 0012/0013 estoque profissional (EAN interno, fornecedores, documentos, NF de compra, lookup_code)
+                       · 0014 financeiro (contas, DRE, fluxo, recorrência), buscas/visitas, product_performance, ai_reports
+                       · 0015 lucro por função protegida (PENDENTE: aplicar no SQL Editor)
 supabase/seed.sql      categorias e configurações iniciais (produtos de exemplo, desativados pelo catálogo real)
 supabase/catalogo_artbebe.sql  catálogo real (6 produtos da loja Nuvemshop) + banners
 supabase/functions/    Edge Functions (Deno, arquivo único cada): ai-assistente (Gemini), frete e etiqueta (Melhor Envio),
                        pagamento + mp-webhook (Mercado Pago), notificar (Resend/WhatsApp), nfe (Focus NFe),
-                       pedido-externo (Bling/Tiny/Make, segredo x-integration-secret), integracoes (status das chaves)
+                       pedido-externo (Bling/Tiny/Make, segredo x-integration-secret), integracoes (status das chaves),
+                       ia-analise (Gemini → Groq → OpenRouter; só números agregados, nunca dados de cliente)
 src/app/               loja (/, produtos, produto/[slug], carrinho = checkout, pedido/?n=, lista/?l=, listas/, trocas, privacidade),
                        conta (entrar, cadastro, minha-conta), feeds/google.xml,
                        painel/ (só ADMIN) e pedidos/ (Central de Pedidos: ADMIN, ATENDIMENTO, PRODUCAO)
 src/components/        ui/, auth/, layout/ (consent = aviso de cookies), home/, store/ (vitrine, address-form, reviews, my-orders),
-                       painel/ (secoes.tsx, produtos.tsx, gestao.tsx: estoque, produção, financeiro, clientes, avaliações,
-                       avisos, histórico, catálogo PDF)
+                       erp/ (shell = menu do sistema por papel, kit = tabela/KPI/abas, scanner = câmera/leitor, codes = EAN/QR,
+                       chart, route = rota no "#"), painel/ (visao, estoque, compras, financeiro, inteligencia, catalogo,
+                       gestao: produção/clientes/avaliações/avisos/histórico/ficha técnica, secoes, produtos)
 src/lib/               supabase/client.ts, validators/documents.ts (CPF/CNPJ/CEP/telefone), brasil-api.ts
 docs/ARQUITETURA.md    fluxos, modelo de dados e plano de sprints
 .claude/skills/        regras de domínio: loja-atacado-varejo, fabrica-kits-producao
@@ -106,3 +112,12 @@ Banco: crie uma migration nova em `supabase/migrations/` e rode o conteúdo no S
 - Avisos: triggers enfileiram em `notification_queue`; o cron `enviar-avisos` chama `notificar` a cada 2 min.
 - Ainda não implementados (não ofereça na interface): desconto no Pix e NF-e automática ao pagar
   (colunas `pix_discount_percent` e `nfe_auto_on_paid` existem, sem uso).
+
+## Sistema de gestão (ERP)
+- Visual do sistema: classe `.erp` (fundo névoa, bordas `linha`, menu `marinho`), componentes de `components/erp/kit.tsx`.
+  Números com `.num` (algarismos alinhados). Todo indicador novo leva `help` explicando em português simples.
+- Estoque: saldo só muda por `stock_movements` (trigger). Entrada/saída/inventário = `stock_documents` em RASCUNHO →
+  `confirm_stock_document` (custo médio, vínculo fornecedor×item, parcelas) → `cancel_stock_document` estorna.
+- Códigos: `product_variants.barcode` (EAN-13 interno prefixo 20, gerado por trigger; `barcode_kind` GS1 quando houver),
+  matérias-primas em `inventory_items.barcode`. Leitura sempre por `lookup_code` (aceita EAN, SKU ou link do QR).
+- Compras de mercadoria (categoria "Compras de mercadoria") não contam como despesa no resultado: entram no CMV.

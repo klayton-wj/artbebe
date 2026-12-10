@@ -7,6 +7,7 @@ import { ProductGrid } from "@/components/store/featured-products";
 import { CheckField, SelectField, TextField } from "@/components/ui/field";
 import { fetchProduct, fetchWholesalePrices, type Product } from "@/lib/catalog";
 import { cart } from "@/lib/cart";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { ProductReviews, RatingSummary } from "@/components/store/reviews";
 import { Gift } from "lucide-react";
 import { brl, cn, whatsappLink } from "@/lib/utils";
@@ -23,6 +24,14 @@ export function ProductDetail({ slug, initial }: { slug: string; initial?: Produ
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [added, setAdded] = useState(false);
   const [wholesale, setWholesale] = useState<Record<string, number>>({});
+
+  // Conta a visita (uma por produto por sessão) para medir quanto cada produto é visto x vendido
+  useEffect(() => {
+    if (!product?.id || !isSupabaseConfigured) return;
+    const k = `artbebe:viu:${product.id}`;
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* sem storage */ }
+    getSupabase().rpc("track_product_view", { p_product_id: product.id }).then(() => {}, () => {});
+  }, [product?.id]);
 
   useEffect(() => {
     fetchProduct(slug).then(async (p) => {
