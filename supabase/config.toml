@@ -1,0 +1,11 @@
+# Configuração mínima do projeto Supabase (usada se você usar a CLI um dia).
+project_id = "artbebe"
+
+[functions.ai-assistente]
+verify_jwt = true
+
+[functions.frete]
+verify_jwt = false   # o carrinho calcula frete sem login
+
+[functions.etiqueta]
+verify_jwt = true

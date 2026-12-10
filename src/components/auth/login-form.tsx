@@ -35,7 +35,7 @@ export function LoginForm() {
       }
       const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
       const back = params.get("voltar");
-      router.replace(back && back.startsWith("/") ? back : profile && profile.role !== "CLIENTE" ? "/painel/" : "/minha-conta/");
+      router.replace(back && back.startsWith("/") ? back : profile?.role === "ADMIN" ? "/painel/" : profile && profile.role !== "CLIENTE" ? "/pedidos/" : "/minha-conta/");
     } catch (err) {
       setError(friendlyError(err));
     } finally {

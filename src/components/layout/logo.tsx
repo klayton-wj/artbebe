@@ -8,7 +8,7 @@ export function Logo({ size = 44 }: { size?: number }) {
     <Link href="/" className="inline-flex items-center gap-2.5 text-tinta" aria-label="Art Bebê — página inicial">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`${base}/logo-artbebe.png`} alt="" width={size} height={size} className="rounded-full" />
-      <span className="font-display text-xl" style={{ fontVariationSettings: '"SOFT" 100' }}>Art Bebê</span>
+      <span className="font-display text-xl">Art Bebê</span>
     </Link>
   );
 }

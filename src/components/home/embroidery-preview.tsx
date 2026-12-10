@@ -18,8 +18,8 @@ export function EmbroideryPreview() {
   return (
     <div className="rounded-[2rem] bg-white p-3">
       <div className="stitch grid aspect-[4/3] place-items-center rounded-[1.5rem] bg-linho px-6 text-tinta/25">
-        <p className="max-w-full break-words text-center font-display text-5xl italic sm:text-6xl"
-          style={{ color: thread.hex, fontVariationSettings: '"SOFT" 100, "WONK" 1', textShadow: "0 1px 0 rgba(255,255,255,.6)" }}
+        <p className="max-w-full break-words text-center text-6xl font-semibold sm:text-7xl"
+          style={{ color: thread.hex, fontFamily: "var(--font-script)", textShadow: "0 1px 0 rgba(255,255,255,.7), 0 2px 0 rgba(0,0,0,.06)" }}
           aria-live="polite">
           {name.trim() || "Nome do bebê"}
         </p>

@@ -1,9 +1,15 @@
+# Publica o site no GitHub Pages a cada push na branch main.
+# Configure antes: Settings > Pages > Source = "GitHub Actions"
+# e as variáveis em Settings > Secrets and variables > Actions > Variables.
 name: Publicar site (GitHub Pages)
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Republica a cada 6 horas: produtos novos do painel ganham página própria no Google
+  schedule:
+    - cron: "17 */6 * * *"
 
 permissions:
   contents: read
@@ -31,6 +37,7 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
+          # Ex.: /artbebe quando o site fica em usuario.github.io/artbebe (calculado automaticamente)
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}

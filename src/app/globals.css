@@ -1,35 +1,46 @@
 @import "tailwindcss";
 @import "@fontsource-variable/nunito";
-@import "@fontsource-variable/fraunces/full.css";
+@import "@fontsource-variable/baloo-2";
+@import "@fontsource-variable/dancing-script";
 
-/* Tokens da marca Art Bebê */
+/* Tokens da marca Art Bebê (versão loja) */
 @theme {
-  --color-leite: #f6f9fc;      /* fundo: azul-leite frio */
-  --color-elefante: #9ccbeb;   /* azul do logo */
-  --color-elefante-100: #e3f1fa;
-  --color-elefante-600: #4f93c2;
-  --color-tinta: #1f3354;      /* texto e botões (contorno do logo) */
-  --color-tinta-soft: #51627e;
-  --color-algodao: #f4c7d3;    /* rosa: modo atacado / destaques */
-  --color-algodao-100: #fcecf1;
-  --color-linho: #ede3d6;      /* bege: superfícies secundárias */
+  --color-leite: #ffffff;        /* fundo da loja */
+  --color-nuvem: #f3f8fc;        /* faixas neutras */
+  --color-elefante: #8ccbef;     /* azul do logo */
+  --color-elefante-100: #e8f5fd;
+  --color-elefante-600: #2f7fb8; /* links */
+  --color-tinta: #1d3557;        /* texto */
+  --color-tinta-soft: #5a6b85;
+  --color-rosa: #c9466f;         /* botões de compra (contraste AA com branco) */
+  --color-rosa-escuro: #a83558;
+  --color-algodao: #f7b8cb;      /* rosa bebê */
+  --color-algodao-100: #fff0f5;
+  --color-linho: #f3ebe1;
   --color-erro: #b4233c;
   --color-ok: #2f7d5b;
 
   --font-sans: "Nunito Variable", ui-rounded, system-ui, sans-serif;
-  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-script: "Dancing Script Variable", cursive;
+  --font-display: "Baloo 2 Variable", "Nunito Variable", ui-rounded, sans-serif;
 }
 
 @layer base {
-  html { background: var(--color-leite); color: var(--color-tinta); }
+  html { background: var(--color-leite); color: var(--color-tinta); scroll-behavior: smooth; }
   body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { font-family: var(--font-display); font-variation-settings: "SOFT" 100, "WONK" 0; font-weight: 560; letter-spacing: -0.01em; line-height: 1.15; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+  .font-display { font-weight: 700; }
   :focus-visible { outline: 3px solid var(--color-elefante-600); outline-offset: 2px; border-radius: 6px; }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 }
 
 /* Pesponto: linha tracejada que lembra costura/bordado. Usada com parcimônia. */
 @utility stitch {
   outline: 2px dashed currentColor;
   outline-offset: -10px;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }

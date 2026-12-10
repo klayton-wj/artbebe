@@ -18,6 +18,7 @@ type Ctx = {
   session: Session | null;
   profile: Profile | null;
   loading: boolean;
+  profileError: string | null;
   isStaff: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -29,25 +30,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (s: Session | null) => {
-    if (!s) { setProfile(null); return; }
-    const { data } = await getSupabase()
-      .from("profiles")
-      .select("id, full_name, email, customer_type, role, status, cpf, phone")
-      .eq("id", s.user.id)
-      .maybeSingle();
-    setProfile((data as Profile) ?? null);
+    if (!s) { setProfile(null); setProfileError(null); return; }
+    try {
+      const { data, error } = await getSupabase()
+        .from("profiles")
+        .select("id, full_name, email, customer_type, role, status, cpf, phone")
+        .eq("id", s.user.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Perfil não encontrado para este usuário (tabela profiles).");
+      setProfile(data as Profile);
+      setProfileError(null);
+    } catch (err) {
+      setProfile(null);
+      setProfileError(err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err));
+    }
   }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     const supabase = getSupabase();
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadProfile(data.session);
-      setLoading(false);
-    });
+    supabase.auth.getSession()
+      .then(async ({ data }) => {
+        setSession(data.session);
+        await loadProfile(data.session);
+      })
+      .catch((err) => setProfileError(String(err?.message ?? err)))
+      .finally(() => setLoading(false));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       // fora do callback para não travar o cliente de auth
@@ -60,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     profile,
     loading,
+    profileError,
     isStaff: !!profile && profile.role !== "CLIENTE" && profile.status !== "BLOQUEADO",
     refresh: () => loadProfile(session),
     signOut: async () => { await getSupabase().auth.signOut(); setProfile(null); },

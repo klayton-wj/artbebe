@@ -421,7 +421,7 @@ function TypeTile({ icon, title, text, tone, onClick }: { icon: ReactNode; title
       )}>
       <span className={cn("grid size-12 shrink-0 place-items-center rounded-full", tone === "azul" ? "bg-elefante" : "bg-algodao")}>{icon}</span>
       <span className="flex flex-col gap-1">
-        <span className="font-display text-xl" style={{ fontVariationSettings: '"SOFT" 100' }}>{title}</span>
+        <span className="font-display text-xl">{title}</span>
         <span className="text-tinta-soft">{text}</span>
       </span>
     </button>
