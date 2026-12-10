@@ -38,8 +38,9 @@ Rode cada arquivo **uma vez**, nesta ordem (copiar tudo → colar → **Run** �
 14. `supabase/migrations/20261210001300_erp_estoque.sql` — código de barras (EAN interno), fornecedores, entradas/saídas/inventário, NF de compra
 15. `supabase/migrations/20261210001400_erp_financeiro_ia.sql` — contas bancárias, DRE, fluxo de caixa, buscas e visitas da loja, IA, conferência
 16. `supabase/migrations/20261210001500_lucro_funcao_protegida.sql` — troca as views de lucro por função protegida (recomendação de segurança do Supabase)
+17. `supabase/migrations/20261210001600_producao_sem_dados_clientes.sql` — Produção deixa de ver CPF, telefone e endereço dos clientes
 
-Já rodou os primeiros numa versão anterior? Rode só os que faltam. (No projeto atual, 1 a 15 já estão aplicados; o 16 está pendente.)
+Já rodou os primeiros numa versão anterior? Rode só os que faltam. (No projeto atual, 1 a 17 já estão aplicados.)
 Se aparecer "already exists", aquele arquivo já tinha sido aplicado: pule para o próximo.
 
 **Virar dono do painel** (troque pelo e-mail da sua conta no site):
@@ -172,3 +173,12 @@ select content::jsonb - 'linhas' from net._http_response order by id desc limit 
 ```
 Observação: a checagem "status das integrações" pode acusar "Rate limit" (limite do Supabase para uma função chamar
 outra) e a de "dados de todos os clientes" acusa o próprio cadastro dos clientes 2 e 3; os dois não são vazamento.
+
+## E-mail de confirmação com código (Gmail)
+1. Na conta Google que vai enviar: ative a verificação em duas etapas e crie uma **senha de app** em myaccount.google.com/apppasswords.
+2. Supabase → Authentication → Emails → **SMTP Settings**: ligar Custom SMTP; host `smtp.gmail.com`, porta `465`,
+   usuário = o Gmail, senha = a senha de app, remetente = o mesmo Gmail, nome do remetente `Art Bebê`.
+3. Authentication → Emails → Templates → **Confirm sign up**: assunto `Seu código da Art Bebê`; corpo = conteúdo de
+   `supabase/templates/confirmacao.html`.
+4. Authentication → Sign In / Providers → Email: **Confirm email** ligado, **Email OTP Length** = 6.
+5. Authentication → Rate Limits: envio de e-mails, por exemplo, 60 por hora (o Gmail aceita cerca de 500 por dia).

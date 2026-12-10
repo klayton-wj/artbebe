@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Seu código da Art Bebê</title>
+</head>
+<body style="margin:0;padding:0;background:#f6f9fc;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Seu código para confirmar o cadastro na Art Bebê: {{ .Token }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f9fc;">
+<tr><td align="center" style="padding:28px 14px;">
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border-radius:24px;overflow:hidden;font-family:'Nunito','Trebuchet MS',Helvetica,Arial,sans-serif;color:#1f3354;">
+
+<!-- faixa da marca -->
+<tr><td style="background:#e4f3fc;padding:26px 24px 22px;text-align:center;border-bottom:2px dashed #9ccbeb;">
+<img src="https://klayton-wj.github.io/artbebe/logo-artbebe.png" width="88" height="88" alt="Art Bebê" style="display:block;margin:0 auto;width:88px;height:88px;border-radius:50%;background:#ffffff;border:0;">
+<p style="margin:12px 0 0;font-family:'Trebuchet MS',Helvetica,Arial,sans-serif;font-style:italic;font-weight:700;font-size:19px;line-height:1;color:#c63d6b;">enxoval feito com carinho</p>
+</td></tr>
+
+<!-- texto -->
+<tr><td style="padding:30px 32px 0;">
+<h1 style="margin:0;font-family:'Baloo 2','Trebuchet MS',Helvetica,Arial,sans-serif;font-size:26px;line-height:1.25;font-weight:800;color:#1f3354;">Confirme seu e-mail</h1>
+<p style="margin:12px 0 0;font-size:16px;line-height:1.6;color:#51627d;">Que bom ter você com a gente! Digite o código abaixo no site para ativar sua conta na Art Bebê.</p>
+</td></tr>
+
+<!-- código -->
+<tr><td style="padding:24px 32px 0;" align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdeef2;border:2px dashed #f4c7d3;border-radius:20px;">
+<tr><td align="center" style="padding:20px 12px 8px;font-size:13px;font-weight:700;color:#51627d;">Seu código de confirmação</td></tr>
+<tr><td align="center" style="padding:0 12px 20px;font-family:'Baloo 2','Courier New',monospace;font-size:40px;line-height:1.1;font-weight:800;letter-spacing:10px;color:#1f3354;">{{ .Token }}</td></tr>
+</table>
+<p style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#51627d;text-align:center;">O código vale por <b style="color:#1f3354;">1 hora</b>.</p>
+</td></tr>
+
+<!-- segurança -->
+<tr><td style="padding:24px 32px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f9fc;border-radius:16px;">
+<tr><td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#51627d;">
+&#128274; A Art Bebê <b style="color:#1f3354;">nunca</b> pede este código por telefone ou WhatsApp. Não passe para ninguém.<br>
+Se você não fez cadastro no nosso site, pode ignorar este e-mail.
+</td></tr>
+</table>
+</td></tr>
+
+<!-- assinatura -->
+<tr><td style="padding:26px 32px 30px;">
+<p style="margin:0;font-size:15px;line-height:1.6;color:#51627d;">Com carinho,<br><b style="color:#1f3354;">Equipe Art Bebê</b></p>
+</td></tr>
+
+<!-- rodapé -->
+<tr><td style="padding:18px 32px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.6;color:#7d8ba1;">
+Enviado para {{ .Email }} porque este endereço foi usado no cadastro da loja Art Bebê.<br>
+<a href="https://wa.me/5511963248173" style="color:#2f7fb8;text-decoration:none;font-weight:700;">WhatsApp (11) 96324-8173</a> &nbsp;·&nbsp;
+<a href="https://instagram.com/artbebeenxoval" style="color:#2f7fb8;text-decoration:none;font-weight:700;">@artbebeenxoval</a>
+</td></tr>
+
+</table>
+
+<p style="margin:16px 0 0;font-family:'Nunito','Trebuchet MS',Helvetica,Arial,sans-serif;font-size:11px;color:#9aa7ba;">Art Bebê · Enxoval de bebê direto da fábrica · São Paulo</p>
+</td></tr>
+</table>
+</body>
+</html>

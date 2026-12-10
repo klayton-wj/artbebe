@@ -1,4 +1,5 @@
 "use client";
+import { EmailCodeVerify } from "@/components/auth/email-code";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -18,6 +19,7 @@ export function LoginForm() {
   const [needsConfirm, setNeedsConfirm] = useState(false);
   const [info, setInfo] = useState<string | null>(params.get("confirmado") ? "E-mail confirmado. Agora é só entrar." : null);
   const [loading, setLoading] = useState(false);
+  const [coding, setCoding] = useState(false);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -33,9 +35,7 @@ export function LoginForm() {
         if (/not confirmed/i.test(error.message)) setNeedsConfirm(true);
         throw error;
       }
-      const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
-      const back = params.get("voltar");
-      router.replace(back && back.startsWith("/") ? back : profile?.role === "ADMIN" ? "/painel/" : profile && profile.role !== "CLIENTE" ? "/pedidos/" : "/minha-conta/");
+      await goAfterLogin(data.user.id);
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -43,13 +43,28 @@ export function LoginForm() {
     }
   }
 
-  async function resend() {
-    try {
-      const { error } = await getSupabase().auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: appUrl("/entrar/?confirmado=1") } });
-      if (error) throw error;
-      setInfo("Enviamos um novo link de confirmação.");
-      setError(null);
-    } catch (err) { setError(friendlyError(err)); }
+  async function goAfterLogin(userId: string) {
+    const { data: profile } = await getSupabase().from("profiles").select("role").eq("id", userId).maybeSingle();
+    const back = params.get("voltar");
+    router.replace(back && back.startsWith("/") ? back : profile?.role === "ADMIN" ? "/painel/" : profile && profile.role !== "CLIENTE" ? "/pedidos/" : "/minha-conta/");
+  }
+  async function startCode() {
+    setError(null);
+    const { error } = await getSupabase().auth.resend({ type: "signup", email: email.trim() });
+    if (error && !/rate|seconds|security/i.test(error.message)) return setError(friendlyError(error));
+    setCoding(true);
+  }
+
+  if (coding) {
+    return (
+      <div className="flex flex-col gap-4">
+        <EmailCodeVerify compact email={email.trim()} onVerified={async () => {
+          const { data } = await getSupabase().auth.getUser();
+          if (data.user) await goAfterLogin(data.user.id); else { setCoding(false); setInfo("E-mail confirmado. Agora é só entrar."); }
+        }} />
+        <button type="button" onClick={() => setCoding(false)} className="min-h-11 self-start font-semibold text-tinta-soft underline">Voltar para o login</button>
+      </div>
+    );
   }
 
   return (
@@ -58,7 +73,7 @@ export function LoginForm() {
       {error && (
         <Alert tone="error">
           {error}{" "}
-          {needsConfirm && <button type="button" onClick={resend} className="font-bold underline">Reenviar link</button>}
+          {needsConfirm && <><br /><button type="button" onClick={startCode} className="mt-1 min-h-11 font-bold underline">Receber o código e confirmar agora</button></>}
         </Alert>
       )}
       <TextField label="E-mail" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

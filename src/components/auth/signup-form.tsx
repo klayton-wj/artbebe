@@ -1,4 +1,5 @@
 "use client";
+import { EmailCodeVerify } from "@/components/auth/email-code";
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
@@ -251,7 +252,8 @@ export function SignupForm() {
   }
 
   // ------------------------------------------------------------- telas
-  if (done) return <SuccessPanel type={type!} email={done.email} needsConfirm={done.needsConfirm} />;
+  if (done?.needsConfirm) return <EmailCodeVerify email={done.email} onVerified={() => setDone({ email: done.email, needsConfirm: false })} />;
+  if (done) return <SuccessPanel type={type!} email={done.email} needsConfirm={false} />;
 
   if (!type) {
     return (
@@ -356,7 +358,7 @@ export function SignupForm() {
               <TextField label="WhatsApp da loja" type="tel" inputMode="tel" placeholder="(11) 90000-0000" value={data.phone} onChange={(e) => set("phone", maskPhone(e.target.value))} error={err("phone")} />
             </>
           )}
-          <TextField label="E-mail" type="email" inputMode="email" autoComplete="email" value={data.email} onChange={(e) => set("email", e.target.value)} error={err("email")} className="sm:col-span-2" hint="Você vai receber um link para confirmar." />
+          <TextField label="E-mail" type="email" inputMode="email" autoComplete="email" value={data.email} onChange={(e) => set("email", e.target.value)} error={err("email")} className="sm:col-span-2" hint="Você vai receber um código de 6 números para confirmar." />
           <PasswordField label="Crie uma senha" autoComplete="new-password" showStrength value={data.password} onChange={(e) => set("password", e.target.value)} error={err("password")} />
           <PasswordField label="Repita a senha" autoComplete="new-password" value={data.password_confirm} onChange={(e) => set("password_confirm", e.target.value)} error={err("password_confirm")} />
           {type === "VAREJO" && (
@@ -432,9 +434,9 @@ function SuccessPanel({ type, email, needsConfirm }: { type: AccountType; email:
   return (
     <div className="flex flex-col items-start gap-5">
       <span className="grid size-14 place-items-center rounded-full bg-elefante"><MailCheck className="size-7" aria-hidden /></span>
-      <h2 className="text-3xl">{needsConfirm ? "Confirme seu e-mail" : "Conta criada"}</h2>
+      <h2 className="text-3xl">{needsConfirm ? "Confirme seu e-mail" : "Conta criada e confirmada"}</h2>
       {needsConfirm && (
-        <p className="text-lg">Enviamos um link para <strong>{email}</strong>. Abra o e-mail e toque no link para ativar a conta. Se não aparecer em alguns minutos, olhe a caixa de spam.</p>
+        <p className="text-lg">Enviamos um código para <strong>{email}</strong>.</p>
       )}
       {type === "ATACADO" && (
         <Alert tone="info">

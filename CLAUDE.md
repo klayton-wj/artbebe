@@ -69,7 +69,7 @@ supabase/migrations/   0001 core · 0002 marketplaces · 0003 lucro/recompra · 
                        clientes, NF-e, histórico) · 0010 segredos no Vault + cron de avisos · 0011 custo do item só para equipe
                        · 0012/0013 estoque profissional (EAN interno, fornecedores, documentos, NF de compra, lookup_code)
                        · 0014 financeiro (contas, DRE, fluxo, recorrência), buscas/visitas, product_performance, ai_reports
-                       · 0015 lucro por função protegida (PENDENTE: aplicar no SQL Editor)
+                       · 0015 lucro por função protegida · 0016 Produção sem dados pessoais de clientes
 supabase/seed.sql      categorias e configurações iniciais (produtos de exemplo, desativados pelo catálogo real)
 supabase/catalogo_artbebe.sql  catálogo real (6 produtos da loja Nuvemshop) + banners
 supabase/functions/    Edge Functions (Deno, arquivo único cada): ai-assistente (Gemini), frete e etiqueta (Melhor Envio),
@@ -121,3 +121,8 @@ Banco: crie uma migration nova em `supabase/migrations/` e rode o conteúdo no S
 - Códigos: `product_variants.barcode` (EAN-13 interno prefixo 20, gerado por trigger; `barcode_kind` GS1 quando houver),
   matérias-primas em `inventory_items.barcode`. Leitura sempre por `lookup_code` (aceita EAN, SKU ou link do QR).
 - Compras de mercadoria (categoria "Compras de mercadoria") não contam como despesa no resultado: entram no CMV.
+
+## Confirmação de cadastro por código
+- Supabase Auth com SMTP do Gmail (senha de app) e modelo "Confirm sign up" = `supabase/templates/confirmacao.html` ({{ .Token }}).
+- `components/auth/email-code.tsx` (`EmailCodeVerify`): verifyOtp type "email" (fallback "signup"), reenviar com espera de 60 s.
+  Usado no fim do cadastro e no login quando a conta ainda não foi confirmada.
