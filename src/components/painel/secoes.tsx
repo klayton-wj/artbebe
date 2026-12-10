@@ -237,7 +237,7 @@ export function Revendedores() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const load = useCallback(async () => {
     const { data, error } = await getSupabase().from("profiles")
-      .select("id, full_name, email, phone, status, created_at, companies(cnpj, legal_name, trade_name, business_type, instagram)")
+      .select("id, full_name, email, phone, status, created_at, companies!companies_profile_id_fkey(cnpj, legal_name, trade_name, business_type, instagram)")
       .eq("customer_type", "ATACADO").eq("status", filter).order("created_at", { ascending: true });
     if (error) setError(friendlyError(error));
     setRows((data as unknown as Pending[]) ?? []);
