@@ -76,7 +76,7 @@ export function ErpShell({ active, children }: { active: string; children: React
               const on = n.id === active;
               return (
                 <li key={n.id}>
-                  <Link href={n.href} aria-current={on ? "page" : undefined}
+                  <Link href={n.href} aria-current={on ? "page" : undefined} onClick={() => { setMenu(false); window.scrollTo({ top: 0 }); }}
                     className={cn("relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-semibold transition",
                       on ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white")}>
                     {on && <span className="absolute inset-y-1.5 left-0 border-l-2 border-dashed border-elefante" aria-hidden />}

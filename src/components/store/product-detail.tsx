@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
 import { ProductImage } from "@/components/store/product-image";
 import { ProductGrid } from "@/components/store/featured-products";
 import { CheckField, SelectField, TextField } from "@/components/ui/field";
@@ -92,24 +92,15 @@ export function ProductDetail({ slug, initial }: { slug: string; initial?: Produ
         {product.name}
       </nav>
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-2">
-        <div>
-          <div className="relative aspect-square overflow-hidden rounded-[2rem]">
-            <ProductImage src={product.images[photo]} alt={product.name} />
-            {product.is_customizable && nameValue && !product.images.length && (
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2 lg:gap-10">
+        <div className="min-w-0">
+          <Gallery images={product.images} name={product.name} photo={photo} setPhoto={setPhoto}
+            overlay={product.is_customizable && nameValue && !product.images.length ? (
               <p className="absolute inset-x-0 bottom-10 text-center text-6xl" style={{ fontFamily: "var(--font-script)", color: THREAD_HEX[thread ?? ""] ?? "#d97f9b" }}>{nameValue}</p>
-            )}
-          </div>
-          {product.images.length > 1 && (
-            <ul className="mt-3 flex gap-3">
-              {product.images.map((img, i) => (
-                <li key={img}><button onClick={() => setPhoto(i)} aria-label={`Foto ${i + 1}`} className={cn("size-20 overflow-hidden rounded-2xl ring-2", i === photo ? "ring-rosa" : "ring-transparent")}><ProductImage src={img} alt="" /></button></li>
-              ))}
-            </ul>
-          )}
+            ) : null} />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h1 className="text-4xl sm:text-5xl">{product.name}</h1>
           <RatingSummary productId={product.id} />
           <p className="mt-4">
@@ -205,3 +196,67 @@ export function ProductDetail({ slug, initial }: { slug: string; initial?: Produ
   );
 }
 
+
+/** Foto grande que desliza com o dedo (celular) ou pelas setas, e miniaturas que rolam dentro da tela. */
+function Gallery({ images, name, photo, setPhoto, overlay }: { images: string[]; name: string; photo: number; setPhoto: (i: number) => void; overlay: ReactNode }) {
+  const track = useRef<HTMLDivElement>(null);
+  const thumbs = useRef<HTMLUListElement>(null);
+  const list = images.length ? images : [null];
+
+  function show(i: number) {
+    const el = track.current;
+    const n = Math.max(0, Math.min(list.length - 1, i));
+    if (el) el.scrollTo({ left: n * el.clientWidth, behavior: "smooth" });
+    setPhoto(n);
+  }
+  function onScroll() {
+    const el = track.current;
+    if (!el || !el.clientWidth) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== photo) setPhoto(i);
+  }
+  // Mantém a miniatura escolhida visível na fileira
+  useEffect(() => {
+    const t = thumbs.current?.children[photo] as HTMLElement | undefined;
+    const box = thumbs.current;
+    if (t && box) box.scrollTo({ left: t.offsetLeft - box.clientWidth / 2 + t.clientWidth / 2, behavior: "smooth" });
+  }, [photo]);
+
+  return (
+    <div>
+      <div className="relative">
+        <div ref={track} onScroll={onScroll} className="no-scrollbar flex aspect-square snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[2rem] bg-nuvem"
+          aria-label={`Fotos de ${name}`} aria-roledescription="galeria" tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "ArrowRight") show(photo + 1); if (e.key === "ArrowLeft") show(photo - 1); }}>
+          {list.map((src, i) => (
+            <div key={`${src}-${i}`} className="relative size-full shrink-0 snap-center" aria-hidden={i !== photo}>
+              <ProductImage src={src} alt={list.length > 1 ? `${name}, foto ${i + 1} de ${list.length}` : name} />
+            </div>
+          ))}
+        </div>
+        {overlay}
+        {list.length > 1 && (
+          <>
+            <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-tinta/75 px-3 py-1 text-sm font-bold text-white">{photo + 1} / {list.length}</span>
+            <button type="button" onClick={() => show(photo - 1)} disabled={photo === 0} aria-label="Foto anterior"
+              className="absolute left-3 top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow-md disabled:opacity-0 sm:grid"><ChevronLeft className="size-6" /></button>
+            <button type="button" onClick={() => show(photo + 1)} disabled={photo === list.length - 1} aria-label="Próxima foto"
+              className="absolute right-3 top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow-md disabled:opacity-0 sm:grid"><ChevronRight className="size-6" /></button>
+          </>
+        )}
+      </div>
+      {list.length > 1 && (
+        <ul ref={thumbs} className="no-scrollbar relative mt-3 flex gap-2.5 overflow-x-auto pb-1">
+          {images.map((img, i) => (
+            <li key={`${img}-${i}`} className="shrink-0">
+              <button type="button" onClick={() => show(i)} aria-label={`Ver foto ${i + 1}`} aria-current={i === photo}
+                className={cn("block size-16 overflow-hidden rounded-xl ring-2 ring-offset-2 ring-offset-leite transition sm:size-20", i === photo ? "ring-rosa" : "ring-transparent opacity-70 hover:opacity-100")}>
+                <ProductImage src={img} alt="" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

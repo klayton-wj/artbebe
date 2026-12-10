@@ -7,7 +7,8 @@ import { callFunction } from "@/lib/functions";
 import { StoreHeader } from "@/components/store/store-header";
 import { StoreFooter } from "@/components/store/store-footer";
 import { ProductImage } from "@/components/store/product-image";
-import { AddressForm, ADDRESS_SELECT, type Address } from "@/components/store/address-form";
+import { AddressForm, ADDRESS_SELECT, DeleteAddressButton, type Address } from "@/components/store/address-form";
+import { maskCep } from "@/lib/validators/documents";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Alert, CheckField } from "@/components/ui/field";
@@ -79,7 +80,9 @@ export default function CarrinhoPage() {
     setShipBusy(true);
     callFunction<{ quote_id: string; options: ShipOption[] }>("frete", { cep: address.cep, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.quantity })) })
       .then((r) => { setShip(r); setShipCode(r.options[0]?.code ?? null); if (!r.options.length) setShipErr("Nenhuma transportadora atende esse CEP. Escolha retirar na fábrica ou fale com a gente."); })
-      .catch(() => setShipErr("Não conseguimos calcular o frete agora. Tente de novo em instantes ou finalize pelo WhatsApp."))
+      .catch((e: unknown) => setShipErr(/Configuração pendente|MELHOR_ENVIO/i.test(String((e as Error)?.message))
+        ? "O cálculo automático do frete ainda não está ligado. Escolha retirar na fábrica ou combine a entrega pelo WhatsApp."
+        : "Não conseguimos calcular o frete agora. Tente de novo em instantes ou finalize pelo WhatsApp."))
       .finally(() => setShipBusy(false));
   }, [address?.id, address?.cep, items]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -199,10 +202,16 @@ export default function CarrinhoPage() {
                 ) : (
                   <div className="mt-2 flex flex-col gap-2" role="radiogroup" aria-label="Onde receber">
                     {addresses.map((a) => (
-                      <label key={a.id} className={cn("flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3 ring-2", addressId === a.id ? "ring-rosa" : "ring-transparent")}>
-                        <input type="radio" name="end" checked={addressId === a.id} onChange={() => setAddressId(a.id)} className="mt-1 size-5 accent-rosa" />
-                        <span className="text-sm"><strong className="block">{a.street}, {a.number}{a.complement ? ` - ${a.complement}` : ""}</strong>{a.district}, {a.city}/{a.state}</span>
-                      </label>
+                      <div key={a.id} className={cn("flex flex-wrap items-center gap-1 rounded-2xl bg-white py-1 pl-3 pr-1 ring-2", addressId === a.id ? "ring-rosa" : "ring-transparent")}>
+                        <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-2">
+                          <input type="radio" name="end" checked={addressId === a.id} onChange={() => setAddressId(a.id)} className="mt-1 size-5 shrink-0 accent-rosa" />
+                          <span className="min-w-0 text-sm"><strong className="block">{a.street}, {a.number}{a.complement ? ` - ${a.complement}` : ""}</strong>{a.district}, {a.city}/{a.state} · CEP {maskCep(a.cep)}</span>
+                        </label>
+                        <DeleteAddressButton id={a.id} onDeleted={() => {
+                          setAddresses((l) => l.filter((x) => x.id !== a.id));
+                          setAddressId((cur) => (cur === a.id ? addresses.find((x) => x.id !== a.id)?.id ?? "" : cur));
+                        }} />
+                      </div>
                     ))}
                     {settings?.pickup_enabled && (
                       <label className={cn("flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3 ring-2", addressId === "RETIRADA" ? "ring-rosa" : "ring-transparent")}>
@@ -211,7 +220,7 @@ export default function CarrinhoPage() {
                       </label>
                     )}
                     {newAddress ? (
-                      <AddressForm makeDefault={!addresses.length} onCancel={() => setNewAddress(false)} onSaved={(a) => { setAddresses((l) => [a, ...l]); setAddressId(a.id); setNewAddress(false); }} />
+                      <AddressForm makeDefault={!addresses.length} onCancel={() => setNewAddress(false)} onSaved={(a) => { setAddresses((l) => (l.some((x) => x.id === a.id) ? l : [a, ...l])); setAddressId(a.id); setNewAddress(false); }} />
                     ) : <Button variant="ghost" onClick={() => setNewAddress(true)}><Plus className="size-4" aria-hidden /> Novo endereço</Button>}
                   </div>
                 )}

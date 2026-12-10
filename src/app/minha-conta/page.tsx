@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Gift, LogOut, Plus } from "lucide-react";
 import { MyOrders } from "@/components/store/my-orders";
-import { AddressForm } from "@/components/store/address-form";
+import { AddressForm, DeleteAddressButton } from "@/components/store/address-form";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -60,7 +60,10 @@ function Conta() {
           <ul className="mt-3 flex flex-col gap-3 text-[0.95rem]">
             {addresses.length === 0 && <li className="text-tinta-soft">Nenhum endereço salvo ainda.</li>}
             {addresses.map((a) => (
-              <li key={a.id}>{a.street}, {a.number}{a.complement ? ` — ${a.complement}` : ""}<br />{a.district}, {a.city}/{a.state} · {maskCep(a.cep)}</li>
+              <li key={a.id} className="flex flex-wrap items-start justify-between gap-2 rounded-2xl bg-white p-3">
+                <span className="min-w-0 flex-1">{a.street}, {a.number}{a.complement ? ` — ${a.complement}` : ""}<br />{a.district}, {a.city}/{a.state} · {maskCep(a.cep)}</span>
+                <DeleteAddressButton id={a.id} onDeleted={() => setAddresses((l) => l.filter((x) => x.id !== a.id))} />
+              </li>
             ))}
           </ul>
           <div className="mt-3">{adding
