@@ -11,6 +11,6 @@ export const CATEGORY_LOOK: Record<string, { photo: string; tint: string; ring: 
 export const lookFor = (slug: string, i = 0) =>
   CATEGORY_LOOK[slug] ?? Object.values(CATEGORY_LOOK)[i % 4];
 
-/** Fundo em aquarela (nuvens, estrelas e pesponto) gerado no Morphix. Sem produto: só decoração.
+/** Fundo em aquarela (nuvens, estrelas e pesponto) gerado no Morphix e ampliado com Topaz. Sem produto: só decoração.
  *  Servido do Morphix; se sair do ar, fica a cor do banner. */
-export const BANNER_BG = "https://assets.morphix.pro/b64ae962-fc1f-4371-8151-9984965863fd.png";
+export const BANNER_BG = "https://assets.morphix.pro/23ee3d7a-b42a-4448-be38-d2e0c752dfbe.jpg";
