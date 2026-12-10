@@ -9,3 +9,21 @@ verify_jwt = false   # o carrinho calcula frete sem login
 
 [functions.etiqueta]
 verify_jwt = true
+
+[functions.pagamento]
+verify_jwt = true
+
+[functions.mp-webhook]
+verify_jwt = false   # o Mercado Pago chama sem login; a função confere o pagamento na API dele
+
+[functions.notificar]
+verify_jwt = false   # chamada pelo pg_cron com x-cron-secret (ou pela equipe com login)
+
+[functions.nfe]
+verify_jwt = true
+
+[functions.pedido-externo]
+verify_jwt = false   # integrador (Bling/Tiny/Make) manda x-integration-secret
+
+[functions.integracoes]
+verify_jwt = true

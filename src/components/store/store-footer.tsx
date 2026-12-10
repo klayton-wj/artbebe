@@ -38,6 +38,7 @@ export function StoreFooter() {
         <div>
           <h2 className="text-xl text-sol">Institucional</h2>
           <ul className="mt-2 flex flex-col text-[0.95rem]">
+            <li><Link href="/trocas/" className="inline-flex min-h-11 items-center hover:text-white hover:underline">Trocas e devoluções</Link></li>
             <li><Link href="/termos/" className="inline-flex min-h-11 items-center hover:text-white hover:underline">Termos de uso</Link></li>
             <li><Link href="/privacidade/" className="inline-flex min-h-11 items-center hover:text-white hover:underline">Política de privacidade</Link></li>
           </ul>

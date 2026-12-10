@@ -29,8 +29,13 @@ Rode cada arquivo **uma vez**, nesta ordem (copiar tudo → colar → **Run** �
 6. `supabase/migrations/20261209000600_saas_painel.sql` — painel, central de pedidos, etiquetas
 7. `supabase/seed.sql` — só na primeira vez (cria categorias e configurações)
 8. `supabase/catalogo_artbebe.sql` — **os 6 produtos reais da loja**, fotos e banners
+9. `supabase/migrations/20261210000800_canal_magalu.sql` — canal Magalu (rode sozinho, antes do 10)
+10. `supabase/migrations/20261210000900_loja_saas_completo.sql` — prioridade, avisos, lista de chá, avaliações,
+    financeiro, clientes, NF-e, histórico
+11. `supabase/migrations/20261210001000_segredos_agendamentos.sql` — segredos no Vault e envio automático de avisos
+12. `supabase/migrations/20261210001100_custo_item_privado.sql` — esconde o custo das peças dos clientes
 
-Já rodou os primeiros numa versão anterior? Rode só os que faltam (ex.: 4, 5, 6 e 8).
+Já rodou os primeiros numa versão anterior? Rode só os que faltam. (No projeto atual, 1 a 12 já estão aplicados.)
 Se aparecer "already exists", aquele arquivo já tinha sido aplicado: pule para o próximo.
 
 **Virar dono do painel** (troque pelo e-mail da sua conta no site):
@@ -81,6 +86,23 @@ Supabase → **Authentication → URL Configuration**: Site URL e Redirect URL `
 5. Teste: carrinho → CEP → aparecem as transportadoras. Central de Pedidos → pedido → **Ver fretes e gerar etiqueta**.
    A etiqueta é paga com o saldo da carteira do Melhor Envio.
 
+## 4b. Chaves das integrações (tudo já está pronto, só falta a conta)
+
+As chaves ficam em **Supabase → Edge Functions → Secrets** (nunca no código, nunca no chat).
+O **Painel → Integrações** mostra o que já está conectado e o passo a passo de cada uma.
+
+| Integração | Secrets | Depois |
+|---|---|---|
+| Mercado Pago (Pix, cartão, boleto) | `MP_ACCESS_TOKEN`, `SITE_URL`, `MP_WEBHOOK_SECRET` | Webhook do MP → função `mp-webhook`. Ligar "Pagamento online" em Configurações |
+| E-mails automáticos (Resend) | `RESEND_API_KEY`, `EMAIL_FROM` | Ligar "Avisos por e-mail" |
+| WhatsApp oficial (Meta) | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Criar os 7 modelos: `pedido_recebido`, `pagamento_aprovado`, `pedido_pronto`, `pedido_enviado`, `avaliar`, `carrinho_abandonado`, `revenda_aprovada` |
+| Nota fiscal (Focus NFe) | `FOCUS_NFE_TOKEN`, `FOCUS_NFE_CNPJ`, `FOCUS_NFE_AMBIENTE` (`homologacao`/`producao`); opcionais `NFE_CSOSN`, `NFE_UF_EMITENTE`, `NFE_NATUREZA` | Conferir NCM e CSOSN com o contador; ligar NF-e em Configurações |
+| Marketplaces (Bling, Tiny ou Make) | — (segredo já gerado no Vault) | Painel → Integrações → "Mercado Livre, Shopee e Magalu" mostra o endereço e o segredo para o integrador |
+| Google Analytics / Pixel da Meta | — | IDs em Configurações; só ligam depois do aceite de cookies |
+| Google Shopping / catálogo do Instagram | — | Cadastrar o feed `https://SEU-DOMINIO/feeds/google.xml` no Merchant Center e no Commerce Manager |
+
+Funções publicadas: `pagamento`, `mp-webhook`, `notificar`, `nfe`, `pedido-externo`, `integracoes`, `frete`, `etiqueta`, `ai-assistente`.
+
 ## 5. Equipe
 
 A pessoa cria conta no site (como cliente) → **Painel → Equipe e acessos** → e-mail + tipo de acesso.
@@ -95,25 +117,26 @@ A pessoa cria conta no site (como cliente) → **Painel → Equipe e acessos** �
 
 ## O que já funciona
 
-- Loja: banner em tela cheia, categorias, vitrine, página de produto, busca, carrinho com frete, pedido pelo WhatsApp.
-- Cadastro CPF/CNPJ, login, recuperação de senha, aprovação de revendedores, preço de atacado.
-- Painel do dono: produtos com fotos e IA, banners com IA, cupons com sugestões da IA, equipe, configurações.
-- Central de Pedidos: organizada por prazo de postagem (atrasados, hoje, amanhã) e por estado de destino; endereço
-  para copiar, WhatsApp do cliente, nome bordado em destaque, etapas da produção, etiqueta, rastreio,
-  pedido manual para vendas do WhatsApp, impressão da lista.
-
-## Próximas etapas
-
-1. **Pagamento no site** (Pix e cartão pelo Mercado Pago): pedido entra pago na Central sozinho.
-2. **Mercado Livre** → **Shopee** → **Magazine Luiza**: pedidos na Central e estoque sincronizado (estrutura pronta no banco).
-3. **Lucro real por canal** no painel (as contas já existem no banco).
+- **Loja**: banners, prateleiras, busca, página de produto com avaliações, carrinho com preço do banco, barra do
+  atacado, cupom, frete por endereço, retirada na fábrica, confirmação do bordado e fechamento do pedido.
+  Sem Mercado Pago configurado, o pedido fica "aguardando pagamento" e o cliente combina pelo WhatsApp.
+- **Lista de chá de bebê** (`/listas/` para montar, `/lista/?l=...` para os convidados): mostra o que já foi presenteado.
+- **Minha conta**: pedidos com andamento, rastreio e nota fiscal, avaliação depois da entrega, endereços.
+- **LGPD**: aviso de cookies (Analytics e Pixel só depois do aceite), `/privacidade/` e `/trocas/`.
+- **Painel do dono**: produtos, banners, cupons, revendedores, **estoque e ficha técnica**, **produção (quadro)**,
+  **financeiro** (lucro real + contas a pagar/receber), **clientes e recompra**, **catálogo em PDF**, **avaliações**,
+  **avisos automáticos**, integrações, configurações e **histórico de alterações**.
+- **Central de Pedidos**: todos os pedidos com abas por canal (Site, Atacado, Mercado Livre, Shopee, Magalu,
+  WhatsApp), situação, filtros (período, atrasados, prioridade, bordado), ordem por data, prazo, entrega,
+  prioridade e valor, planilha, prioridade e nota interna, NF-e.
 
 ## Antes de vender de verdade
 
 - **Produção fora do GitHub Pages** (os termos do Pages não permitem loja): Cloudflare Pages ligado ao mesmo
   repositório, build `npm run build`, saída `out`, mesmas variáveis. Depois aponte o domínio e atualize as URLs no Supabase.
-- **E-mails**: SMTP próprio (Resend, Brevo...) em Authentication → Emails.
+- **E-mails de login**: SMTP próprio (pode ser o mesmo Resend) em Authentication → Emails.
+- **Senhas vazadas**: ligar em Authentication → Policies → "Leaked password protection" (plano Pro).
 - **Supabase Pro** quando houver pedidos reais (backups diários, projeto não pausa).
 - **Fotos**: os produtos importados usam fotos hospedadas na Nuvemshop. Antes de cancelar a loja antiga,
   envie as fotos pelo Painel → Produtos (passam a ficar no Supabase).
-- Textos de **/termos** e **/privacidade** (LGPD).
+- Revisar com o contador/advogado os textos de **/termos**, **/privacidade** e **/trocas**.

@@ -56,3 +56,14 @@ export function useCart() {
   const total = items.reduce((s, i) => s + i.quantity * i.unit_price_cents, 0);
   return { items, count, total };
 }
+
+/** Lista de presentes que o visitante está comprando (fica até fechar o pedido). */
+const GIFT_KEY = "artbebe:gift";
+export const giftContext = {
+  get(): { slug: string; title: string } | null {
+    if (typeof window === "undefined") return null;
+    try { return JSON.parse(localStorage.getItem(GIFT_KEY) || "null"); } catch { return null; }
+  },
+  set(v: { slug: string; title: string }) { try { localStorage.setItem(GIFT_KEY, JSON.stringify(v)); } catch { /* sem storage */ } },
+  clear() { try { localStorage.removeItem(GIFT_KEY); } catch { /* sem storage */ } },
+};

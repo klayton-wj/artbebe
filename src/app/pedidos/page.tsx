@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Copy, ExternalLink, MapPin, MessageCircle, Plus, Printer, RefreshCw, Search, Tag, Truck } from "lucide-react";
+import { Copy, Download, ExternalLink, FileText, MapPin, MessageCircle, Plus, Printer, RefreshCw, Search, SlidersHorizontal, Tag, Truck } from "lucide-react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Logo } from "@/components/layout/logo";
@@ -18,47 +18,114 @@ import { brl, cn } from "@/lib/utils";
 type Task = { id: string; status: string; title: string; customization: Record<string, string> | null; customization_required: boolean };
 type Item = { id: string; product_name: string; variant_name: string | null; quantity: number; unit_price_cents: number; customization: Record<string, string> | null; variant_id: string | null };
 type Shipment = { id: string; carrier: string | null; service: string | null; tracking_code: string | null; label_url: string | null; status: string; created_at: string };
+type Invoice = { status: string; number: string | null; pdf_url: string | null; xml_url: string | null; error: string | null };
 type Order = {
   id: string; number: string; channel: string; status: string; pricing_mode: string; created_at: string; paid_at: string | null; ship_by: string | null;
   estimated_delivery_at: string | null; total_cents: number; shipping_cents: number; shipping_method: string | null; tracking_code: string | null; notes: string | null; internal_notes: string | null;
+  priority: number; external_order_id: string | null; gift_list_id: string | null;
   customer_snapshot: { name?: string; phone?: string; email?: string; document?: string };
   shipping_address: { cep?: string; street?: string; number?: string; complement?: string; district?: string; city?: string; state?: string } | null;
-  order_items: Item[]; production_tasks: Task[]; shipments: Shipment[];
+  order_items: Item[]; production_tasks: Task[]; shipments: Shipment[]; invoices: Invoice[] | Invoice | null;
 };
 
+// Canais (abas de cima) e situações (abas de baixo)
+const CHANNELS = [
+  { id: "TODOS", label: "Todos" }, { id: "SITE", label: "Site" }, { id: "ATACADO", label: "Atacado" },
+  { id: "MERCADO_LIVRE", label: "Mercado Livre" }, { id: "SHOPEE", label: "Shopee" }, { id: "MAGALU", label: "Magalu" },
+  { id: "WHATSAPP", label: "WhatsApp / manual" },
+] as const;
+const CHANNEL_COLOR: Record<string, string> = {
+  SITE: "bg-elefante-100 text-elefante-600", ATACADO: "bg-algodao-100 text-rosa", MERCADO_LIVRE: "bg-[#fff3b0] text-[#6b5800]",
+  SHOPEE: "bg-[#ffe3d6] text-[#b23c0f]", MAGALU: "bg-[#dcecff] text-[#0a58c2]", WHATSAPP: "bg-menta-100 text-ok",
+};
 const TABS = [
+  { id: "todos", label: "Todos", statuses: [] as string[] },
   { id: "enviar", label: "Para enviar", statuses: ["PAGO", "EM_PRODUCAO", "PRONTO_ENVIO"] },
   { id: "pagamento", label: "Aguardando pagamento", statuses: ["AGUARDANDO_PAGAMENTO"] },
-  { id: "enviados", label: "Enviados", statuses: ["ENVIADO", "ENTREGUE"] },
+  { id: "producao", label: "Em produção", statuses: ["EM_PRODUCAO"] },
+  { id: "enviados", label: "Enviados", statuses: ["ENVIADO"] },
+  { id: "entregues", label: "Entregues", statuses: ["ENTREGUE"] },
   { id: "cancelados", label: "Cancelados", statuses: ["CANCELADO"] },
 ] as const;
+const SORTS = [
+  { id: "novos", label: "Data da compra: mais novos primeiro" },
+  { id: "antigos", label: "Data da compra: mais antigos primeiro" },
+  { id: "prazo", label: "Prazo de postagem: mais urgente primeiro" },
+  { id: "entrega", label: "Previsão de entrega: mais cedo primeiro" },
+  { id: "prioridade", label: "Prioridade: urgentes primeiro" },
+  { id: "valor", label: "Valor: maior primeiro" },
+] as const;
+const PERIODS = [
+  { id: "tudo", label: "Qualquer data" }, { id: "hoje", label: "Hoje" }, { id: "7", label: "Últimos 7 dias" },
+  { id: "30", label: "Últimos 30 dias" }, { id: "mes", label: "Este mês" }, { id: "custom", label: "Escolher datas" },
+] as const;
+const PRIORITY = [
+  { v: 0, label: "Normal", cls: "" },
+  { v: 1, label: "Alta", cls: "bg-[#fdf1dc] text-[#8a5a00]" },
+  { v: 2, label: "Urgente", cls: "bg-[#fbe7eb] text-erro" },
+];
 
 const STATUS: Record<string, { label: string; tone: "neutral" | "ok" | "warn" | "danger" | "info" | "pink" }> = {
-  AGUARDANDO_PAGAMENTO: { label: "Aguardando pagamento", tone: "warn" }, PAGO: { label: "Pago — separar", tone: "info" },
+  AGUARDANDO_PAGAMENTO: { label: "Aguardando pagamento", tone: "warn" }, PAGO: { label: "Pago, separar", tone: "info" },
   EM_PRODUCAO: { label: "Em produção", tone: "pink" }, PRONTO_ENVIO: { label: "Pronto para envio", tone: "ok" },
   ENVIADO: { label: "Enviado", tone: "neutral" }, ENTREGUE: { label: "Entregue", tone: "ok" }, CANCELADO: { label: "Cancelado", tone: "danger" },
 };
 const TASK_FLOW = ["AGUARDANDO_DADOS", "NA_FILA_BORDADO", "COSTURA_ACABAMENTO", "PRONTO_ENVIO"];
 const TASK_LABEL: Record<string, string> = { AGUARDANDO_DADOS: "Aguardando dados", NA_FILA_BORDADO: "Na fila do bordado", COSTURA_ACABAMENTO: "Costura e acabamento", PRONTO_ENVIO: "Pronto", ENVIADO: "Enviado", CANCELADO: "Cancelado" };
 
-const SELECT = "id, number, channel, status, pricing_mode, created_at, paid_at, ship_by, estimated_delivery_at, total_cents, shipping_cents, shipping_method, tracking_code, notes, internal_notes, customer_snapshot, shipping_address, order_items(id, product_name, variant_name, quantity, unit_price_cents, customization, variant_id), production_tasks(id, status, title, customization, customization_required), shipments(id, carrier, service, tracking_code, label_url, status, created_at)";
+const SELECT = "id, number, channel, status, pricing_mode, created_at, paid_at, ship_by, estimated_delivery_at, total_cents, shipping_cents, shipping_method, tracking_code, notes, internal_notes, priority, external_order_id, gift_list_id, customer_snapshot, shipping_address, order_items(id, product_name, variant_name, quantity, unit_price_cents, customization, variant_id), production_tasks(id, status, title, customization, customization_required), shipments(id, carrier, service, tracking_code, label_url, status, created_at), invoices(status, number, pdf_url, xml_url, error)";
 
-const day = (d: Date) => new Date(d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) + "T00:00:00");
+const TZ = "America/Sao_Paulo";
+const day = (d: Date) => new Date(d.toLocaleDateString("en-CA", { timeZone: TZ }) + "T00:00:00");
+const isLate = (o: Order) => !!o.ship_by && new Date(o.ship_by).getTime() < Date.now() && ["PAGO", "EM_PRODUCAO", "PRONTO_ENVIO"].includes(o.status);
 function bucket(o: Order): { key: string; label: string; order: number } {
   if (!o.ship_by) return { key: "sem", label: "Sem prazo", order: 5 };
-  const due = new Date(o.ship_by); const today = day(new Date()); const d = day(due);
-  const diff = Math.round((d.getTime() - today.getTime()) / 86400000);
+  const due = new Date(o.ship_by); const diff = Math.round((day(due).getTime() - day(new Date()).getTime()) / 86400000);
   if (due.getTime() < Date.now()) return { key: "atrasado", label: "Atrasados", order: 0 };
   if (diff === 0) return { key: "hoje", label: "Postar hoje", order: 1 };
   if (diff === 1) return { key: "amanha", label: "Postar amanhã", order: 2 };
   return { key: "proximos", label: "Próximos dias", order: 3 };
 }
-const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }) : "—");
+const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: TZ }) : "—");
+const fmtDateTime = (s: string) => new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const toIsoStart = (d: string) => new Date(`${d}T00:00:00-03:00`).toISOString();
+const toIsoEnd = (d: string) => new Date(`${d}T23:59:59-03:00`).toISOString();
+const invoiceOf = (o: Order): Invoice | null => (Array.isArray(o.invoices) ? o.invoices[0] ?? null : o.invoices);
+
+function periodRange(p: string, from: string, to: string): [string | null, string | null] {
+  const now = new Date();
+  const today = now.toLocaleDateString("en-CA", { timeZone: TZ });
+  if (p === "hoje") return [toIsoStart(today), null];
+  if (p === "7" || p === "30") return [new Date(now.getTime() - Number(p) * 86400000).toISOString(), null];
+  if (p === "mes") return [toIsoStart(today.slice(0, 8) + "01"), null];
+  if (p === "custom") return [from ? toIsoStart(from) : null, to ? toIsoEnd(to) : null];
+  return [null, null];
+}
+
+// Filtros ficam na memória do aparelho (a equipe abre sempre do mesmo jeito)
+function useStored<T>(key: string, initial: T) {
+  const [v, setV] = useState<T>(() => {
+    if (typeof window === "undefined") return initial;
+    try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : initial; } catch { return initial; }
+  });
+  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* sem armazenamento */ } }, [key, v]);
+  return [v, setV] as const;
+}
 
 function Central() {
   const { profile, signOut } = useAuth();
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("enviar");
+  const [channel, setChannel] = useStored<string>("ab:ped:canal", "TODOS");
+  const [tab, setTab] = useStored<string>("ab:ped:aba", "enviar");
+  const [sort, setSort] = useStored<string>("ab:ped:ordem", "prazo");
+  const [period, setPeriod] = useStored<string>("ab:ped:periodo", "tudo");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [onlyLate, setOnlyLate] = useState(false);
+  const [onlyUrgent, setOnlyUrgent] = useState(false);
+  const [onlyEmb, setOnlyEmb] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Order | null>(null);
   const [newOrder, setNewOrder] = useState(false);
@@ -66,33 +133,72 @@ function Central() {
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    const statuses = TABS.find((t) => t.id === tab)!.statuses;
-    const { data, error } = await getSupabase().from("orders").select(SELECT).in("status", statuses as unknown as string[])
-      .order("ship_by", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(200);
+    setLoading(true); setError(null);
+    const db = getSupabase();
+    const statuses = TABS.find((t) => t.id === tab)?.statuses ?? [];
+    const [start, end] = periodRange(period, from, to);
+    let query = db.from("orders").select(SELECT);
+    if (statuses.length) query = query.in("status", statuses as unknown as string[]);
+    if (channel !== "TODOS") query = query.eq("channel", channel);
+    if (start) query = query.gte("created_at", start);
+    if (end) query = query.lte("created_at", end);
+    if (onlyUrgent) query = query.gte("priority", 1);
+    if (sort === "antigos") query = query.order("created_at", { ascending: true });
+    else if (sort === "prazo") query = query.order("ship_by", { ascending: true, nullsFirst: false }).order("created_at", { ascending: true });
+    else if (sort === "entrega") query = query.order("estimated_delivery_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: true });
+    else if (sort === "prioridade") query = query.order("priority", { ascending: false }).order("ship_by", { ascending: true, nullsFirst: false });
+    else if (sort === "valor") query = query.order("total_cents", { ascending: false });
+    else query = query.order("created_at", { ascending: false });
+    // Contagem por canal (mesma situação e período), para os números das abas
+    let cq = db.from("orders").select("channel");
+    if (statuses.length) cq = cq.in("status", statuses as unknown as string[]);
+    if (start) cq = cq.gte("created_at", start);
+    if (end) cq = cq.lte("created_at", end);
+    const [{ data, error }, { data: cdata }] = await Promise.all([query.limit(500), cq.limit(5000)]);
     setLoading(false);
     if (error) return setError(friendlyError(error));
     setOrders((data as unknown as Order[]) ?? []);
-  }, [tab]);
+    const c: Record<string, number> = { TODOS: cdata?.length ?? 0 };
+    for (const r of (cdata ?? []) as { channel: string }[]) c[r.channel] = (c[r.channel] ?? 0) + 1;
+    setCounts(c);
+  }, [tab, channel, sort, period, from, to, onlyUrgent]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
 
   const filtered = orders.filter((o) => {
+    if (onlyLate && !isLate(o)) return false;
+    if (onlyEmb && !o.order_items.some((i) => i.customization && Object.keys(i.customization).length)) return false;
     const s = q.toLowerCase().trim();
-    return !s || o.number.toLowerCase().includes(s) || (o.customer_snapshot.name ?? "").toLowerCase().includes(s) ||
-      o.order_items.some((i) => JSON.stringify(i.customization ?? {}).toLowerCase().includes(s));
+    return !s || o.number.toLowerCase().includes(s) || (o.external_order_id ?? "").toLowerCase().includes(s) ||
+      (o.customer_snapshot.name ?? "").toLowerCase().includes(s) || (o.customer_snapshot.phone ?? "").includes(s.replace(/\D/g, "") || "§") ||
+      (o.tracking_code ?? "").toLowerCase().includes(s) ||
+      o.order_items.some((i) => i.product_name.toLowerCase().includes(s) || JSON.stringify(i.customization ?? {}).toLowerCase().includes(s));
   });
   const groups = useMemo(() => {
-    if (tab !== "enviar") return [{ key: "all", label: "", order: 0, items: filtered }];
+    if (sort !== "prazo" || tab !== "enviar") return [{ key: "all", label: "", order: 0, items: filtered }];
     const m = new Map<string, { key: string; label: string; order: number; items: Order[] }>();
     for (const o of filtered) { const b = bucket(o); if (!m.has(b.key)) m.set(b.key, { ...b, items: [] }); m.get(b.key)!.items.push(o); }
     return [...m.values()].sort((a, b) => a.order - b.order);
-  }, [filtered, tab]);
-  const byState = useMemo(() => {
-    const m: Record<string, number> = {};
-    for (const o of filtered) { const uf = o.shipping_address?.state || "Retirada"; m[uf] = (m[uf] ?? 0) + 1; }
-    return Object.entries(m).sort((a, b) => b[1] - a[1]);
-  }, [filtered]);
+  }, [filtered, tab, sort]);
+  const totals = useMemo(() => ({
+    value: filtered.filter((o) => o.status !== "CANCELADO").reduce((s, o) => s + o.total_cents, 0),
+    late: filtered.filter(isLate).length,
+    byState: Object.entries(filtered.reduce<Record<string, number>>((m, o) => { const uf = o.shipping_address?.state || "Retirada"; m[uf] = (m[uf] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]),
+  }), [filtered]);
+  const activeFilters = [period !== "tudo", onlyLate, onlyUrgent, onlyEmb].filter(Boolean).length;
+  const clear = () => { setPeriod("tudo"); setFrom(""); setTo(""); setOnlyLate(false); setOnlyUrgent(false); setOnlyEmb(false); };
+
+  function exportCsv() {
+    const rows = [["Pedido", "Canal", "Situação", "Prioridade", "Data", "Postar até", "Cliente", "Telefone", "Cidade/UF", "Itens", "Total"]];
+    for (const o of filtered) rows.push([o.number, CHANNEL_LABEL[o.channel] ?? o.channel, STATUS[o.status]?.label ?? o.status, PRIORITY[o.priority]?.label ?? "",
+      fmtDateTime(o.created_at), fmtDate(o.ship_by), o.customer_snapshot.name ?? "", o.customer_snapshot.phone ?? "",
+      o.shipping_address ? `${o.shipping_address.city}/${o.shipping_address.state}` : "Retirada",
+      o.order_items.map((i) => `${i.quantity}x ${i.product_name}${i.customization?.nome ? ` [${i.customization.nome}]` : ""}`).join(" | "),
+      (o.total_cents / 100).toFixed(2).replace(".", ",")]);
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
+    const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = `pedidos-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
+  }
 
   return (
     <div className="min-h-dvh bg-nuvem">
@@ -106,79 +212,135 @@ function Central() {
             <button onClick={signOut} className="min-h-11 rounded-full px-3 font-bold text-elefante-600 hover:underline">Sair</button>
           </div>
         </div>
+        {/* Abas por canal */}
+        <nav aria-label="Canais de venda" className="no-scrollbar mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-4 pb-2 sm:px-5">
+          {CHANNELS.map((c) => (
+            <button key={c.id} onClick={() => setChannel(c.id)} aria-pressed={channel === c.id}
+              className={cn("flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold",
+                channel === c.id ? "bg-tinta text-white" : "bg-nuvem text-tinta-soft hover:text-tinta")}>
+              {c.label}
+              <span className={cn("rounded-full px-2 py-0.5 text-xs", channel === c.id ? "bg-white/20" : "bg-white")}>{counts[c.id] ?? 0}</span>
+            </button>
+          ))}
+        </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-5 sm:py-8">
-        <div className="flex flex-wrap items-center gap-3 print:hidden">
-          <div className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 text-sm font-bold sm:mx-0 sm:w-auto sm:rounded-full sm:bg-white sm:p-1" role="tablist">
+      <main className="mx-auto max-w-7xl px-4 py-4 sm:px-5 sm:py-6">
+        <div className="flex flex-col gap-3 print:hidden">
+          <div className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 text-sm font-bold sm:mx-0 sm:px-0" role="tablist" aria-label="Situação do pedido">
             {TABS.map((t) => (
               <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                className={cn("min-h-11 whitespace-nowrap rounded-full px-4", tab === t.id ? "bg-tinta text-white" : "bg-white text-tinta-soft hover:text-tinta sm:bg-transparent")}>{t.label}</button>
+                className={cn("min-h-11 whitespace-nowrap rounded-full px-4", tab === t.id ? "bg-elefante text-tinta" : "bg-white text-tinta-soft hover:text-tinta")}>{t.label}</button>
             ))}
           </div>
-          <label className="relative w-full sm:ml-auto sm:max-w-xs">
-            <Search className="absolute left-3.5 top-3.5 size-5 text-tinta-soft" aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pedido, cliente ou nome bordado" aria-label="Buscar pedidos"
-              className="h-12 w-full rounded-full border-2 border-tinta/10 bg-white pl-10 pr-4 text-base focus:border-elefante-600 focus:outline-none" />
-          </label>
-          <Button variant="secondary" onClick={load} loading={loading} aria-label="Atualizar"><RefreshCw className="size-4" aria-hidden /></Button>
-          <Button variant="secondary" onClick={() => window.print()} aria-label="Imprimir lista"><Printer className="size-4" aria-hidden /> <span className="hidden sm:inline">Imprimir lista</span></Button>
-          {profile?.role !== "PRODUCAO" && <Button onClick={() => setNewOrder(true)}><Plus className="size-4" aria-hidden /> Pedido manual</Button>}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-0 flex-1 basis-64">
+              <Search className="absolute left-3.5 top-3.5 size-5 text-tinta-soft" aria-hidden />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pedido, cliente, telefone, produto ou nome bordado" aria-label="Buscar pedidos"
+                className="h-12 w-full rounded-full border-2 border-tinta/10 bg-white pl-10 pr-4 text-base focus:border-elefante-600 focus:outline-none" />
+            </label>
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar por"
+              className="h-12 min-w-0 flex-1 basis-56 rounded-full border-2 border-tinta/10 bg-white px-4 font-semibold sm:flex-none">
+              {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </select>
+            <Button variant="secondary" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+              <SlidersHorizontal className="size-4" aria-hidden /> Filtros{activeFilters > 0 && <span className="rounded-full bg-rosa px-2 text-xs text-white">{activeFilters}</span>}
+            </Button>
+            <Button variant="secondary" onClick={load} loading={loading} aria-label="Atualizar"><RefreshCw className="size-4" aria-hidden /></Button>
+            {profile?.role !== "PRODUCAO" && <Button onClick={() => setNewOrder(true)}><Plus className="size-4" aria-hidden /> <span className="hidden sm:inline">Pedido manual</span><span className="sm:hidden">Novo</span></Button>}
+          </div>
+
+          {showFilters && (
+            <div className="grid gap-3 rounded-3xl bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <SelectField label="Data da compra" value={period} onChange={(e) => setPeriod(e.target.value)}>
+                {PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </SelectField>
+              {period === "custom" && <>
+                <TextField label="De" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+                <TextField label="Até" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              </>}
+              <div className="flex flex-col justify-end gap-1 sm:col-span-2 lg:col-span-1">
+                <CheckField label="Só atrasados" checked={onlyLate} onChange={(e) => setOnlyLate(e.target.checked)} />
+                <CheckField label="Só prioridade alta ou urgente" checked={onlyUrgent} onChange={(e) => setOnlyUrgent(e.target.checked)} />
+                <CheckField label="Só com bordado de nome" checked={onlyEmb} onChange={(e) => setOnlyEmb(e.target.checked)} />
+              </div>
+              <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-4">
+                <Button variant="ghost" onClick={clear}>Limpar filtros</Button>
+                <Button variant="secondary" onClick={exportCsv}><Download className="size-4" aria-hidden /> Baixar planilha (CSV)</Button>
+                <Button variant="secondary" onClick={() => window.print()}><Printer className="size-4" aria-hidden /> Imprimir lista</Button>
+              </div>
+            </div>
+          )}
+
+          <p className="text-sm text-tinta-soft">
+            <strong className="text-tinta">{filtered.length} pedido(s)</strong> · {brl(totals.value)}
+            {totals.late > 0 && <> · <strong className="text-erro">{totals.late} atrasado(s)</strong></>}
+            {tab === "enviar" && totals.byState.length > 0 && <> · Por destino: {totals.byState.slice(0, 6).map(([uf, n]) => `${uf} ${n}`).join(", ")}</>}
+          </p>
         </div>
 
-        {error && <div className="mt-6"><Alert tone="error">{error}</Alert></div>}
-
-        {tab === "enviar" && filtered.length > 0 && (
-          <p className="mt-6 text-sm text-tinta-soft print:hidden">
-            <strong className="text-tinta">{filtered.length} pedido(s) para enviar.</strong> Por destino: {byState.map(([uf, n]) => `${uf} ${n}`).join(" · ")}
-          </p>
-        )}
+        {error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}
 
         {groups.map((g) => (
-          <section key={g.key} className="mt-6">
+          <section key={g.key} className="mt-4">
             {g.label && <h2 className={cn("mb-3 text-xl", g.key === "atrasado" && "text-erro")}>{g.label} <span className="text-tinta-soft">({g.items.length})</span></h2>}
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {g.items.map((o) => (
-                <li key={o.id}>
-                  <button onClick={() => setOpen(o)} className={cn("flex h-full w-full flex-col gap-2 rounded-2xl bg-white p-4 text-left ring-2 ring-transparent hover:ring-elefante print:break-inside-avoid print:ring-tinta/20",
-                    g.key === "atrasado" && "ring-erro/40")}>
-                    <div className="flex items-center gap-2">
-                      <span className="font-display text-lg">#{o.number}</span>
-                      <Badge tone={o.channel === "ATACADO" ? "pink" : "info"}>{CHANNEL_LABEL[o.channel] ?? o.channel}</Badge>
-                      <span className="ml-auto"><Badge tone={STATUS[o.status]?.tone}>{STATUS[o.status]?.label}</Badge></span>
-                    </div>
-                    <p className="font-bold">{o.customer_snapshot.name ?? "Cliente"}</p>
-                    <p className="flex items-center gap-1 text-sm text-tinta-soft"><MapPin className="size-4" aria-hidden />{o.shipping_address ? `${o.shipping_address.city}/${o.shipping_address.state}` : "Retirada na fábrica"}</p>
-                    <ul className="text-sm">
-                      {o.order_items.map((i) => (
-                        <li key={i.id}>{i.quantity}x {i.product_name}{i.variant_name ? ` (${i.variant_name})` : ""}
-                          {i.customization?.nome && <strong className="ml-1 rounded bg-algodao-100 px-1.5 text-rosa">{i.customization.nome}</strong>}</li>
-                      ))}
-                    </ul>
-                    <p className="mt-auto pt-1 text-sm"><strong>Postar até:</strong> {fmtDate(o.ship_by)}{o.estimated_delivery_at && <> · <strong>Entrega:</strong> {fmtDate(o.estimated_delivery_at)}</>}</p>
-                  </button>
-                </li>
-              ))}
+              {g.items.map((o) => <OrderCard key={o.id} o={o} onOpen={() => setOpen(o)} />)}
             </ul>
           </section>
         ))}
-        {!loading && filtered.length === 0 && <p className="mt-10 rounded-2xl bg-white p-8 text-center text-tinta-soft">Nenhum pedido aqui.</p>}
+        {!loading && filtered.length === 0 && <p className="mt-10 rounded-2xl bg-white p-8 text-center text-tinta-soft">Nenhum pedido com esses filtros.</p>}
       </main>
 
-      {open && <OrderDrawer order={open} onClose={() => setOpen(null)} onChanged={async () => { await load(); const { data } = await getSupabase().from("orders").select(SELECT).eq("id", open.id).single(); setOpen(data as unknown as Order); }} canCancel={profile?.role !== "PRODUCAO"} />}
+      {open && <OrderDrawer order={open} onClose={() => setOpen(null)} onChanged={async () => { await load(); const { data } = await getSupabase().from("orders").select(SELECT).eq("id", open.id).single(); setOpen(data as unknown as Order); }} canCancel={profile?.role !== "PRODUCAO"} canInvoice={profile?.role === "ADMIN" || profile?.role === "ATENDIMENTO"} />}
       {newOrder && <ManualOrder onClose={() => setNewOrder(false)} onCreated={() => { setNewOrder(false); setTab("enviar"); load(); }} />}
     </div>
+  );
+}
+
+function OrderCard({ o, onOpen }: { o: Order; onOpen: () => void }) {
+  const late = isLate(o);
+  const pr = PRIORITY[o.priority] ?? PRIORITY[0];
+  return (
+    <li>
+      <button onClick={onOpen} className={cn("flex h-full w-full flex-col gap-2 rounded-2xl bg-white p-4 text-left ring-2 ring-transparent hover:ring-elefante print:break-inside-avoid print:ring-tinta/20",
+        late && "ring-erro/40", o.priority === 2 && "ring-erro/60")}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-display text-lg">#{o.number}</span>
+          <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-extrabold", CHANNEL_COLOR[o.channel] ?? "bg-nuvem")}>{CHANNEL_LABEL[o.channel] ?? o.channel}</span>
+          {o.priority > 0 && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-extrabold", pr.cls)}>{pr.label}</span>}
+          {o.gift_list_id && <span className="rounded-full bg-sol-100 px-2.5 py-0.5 text-xs font-extrabold">Lista de presentes</span>}
+          <span className="ml-auto"><Badge tone={STATUS[o.status]?.tone}>{STATUS[o.status]?.label}</Badge></span>
+        </div>
+        <p className="font-bold">{o.customer_snapshot.name ?? "Cliente"}</p>
+        <p className="flex items-center gap-1 text-sm text-tinta-soft"><MapPin className="size-4 shrink-0" aria-hidden />{o.shipping_address ? `${o.shipping_address.city}/${o.shipping_address.state}` : "Retirada na fábrica"}</p>
+        <ul className="text-sm">
+          {o.order_items.map((i) => (
+            <li key={i.id}>{i.quantity}x {i.product_name}{i.variant_name ? ` (${i.variant_name})` : ""}
+              {i.customization?.nome && <strong className="ml-1 rounded bg-algodao-100 px-1.5 text-rosa">{i.customization.nome}</strong>}</li>
+          ))}
+        </ul>
+        <div className="mt-auto grid grid-cols-3 gap-2 border-t border-tinta/8 pt-2 text-xs">
+          <span><span className="block text-tinta-soft">Compra</span><strong>{fmtDateTime(o.created_at)}</strong></span>
+          <span className={cn(late && "text-erro")}><span className="block text-tinta-soft">Postar até</span><strong>{fmtDate(o.ship_by)}</strong></span>
+          <span className="text-right"><span className="block text-tinta-soft">Total</span><strong>{brl(o.total_cents)}</strong></span>
+        </div>
+      </button>
+    </li>
   );
 }
 
 // ------------------------------------------------------------------ Detalhe
 type Quote = { quote_id: string; options: { code: string; name: string; price_cents: number; carrier_cost_cents: number; days: number | null }[] };
 
-function OrderDrawer({ order: o, onClose, onChanged, canCancel }: { order: Order; onClose: () => void; onChanged: () => void; canCancel: boolean }) {
+function OrderDrawer({ order: o, onClose, onChanged, canCancel, canInvoice }: { order: Order; onClose: () => void; onChanged: () => void; canCancel: boolean; canInvoice: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
   const [tracking, setTracking] = useState(o.tracking_code ?? "");
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [notes, setNotes] = useState(o.internal_notes ?? "");
+  const inv = invoiceOf(o);
   const a = o.shipping_address;
   const addressText = a ? `${a.street}, ${a.number}${a.complement ? ` - ${a.complement}` : ""}\n${a.district} - ${a.city}/${a.state}\nCEP ${maskCep(a.cep ?? "")}` : "Retirada na fábrica";
   const phone = onlyDigits(o.customer_snapshot.phone ?? "");
@@ -194,6 +356,12 @@ function OrderDrawer({ order: o, onClose, onChanged, canCancel }: { order: Order
     if (!a?.cep) return setError("Pedido sem endereço.");
     setBusy("quote"); setError(null);
     try { setQuote(await callFunction<Quote>("frete", { cep: a.cep, items: o.order_items.filter((i) => i.variant_id).map((i) => ({ variant_id: i.variant_id, quantity: i.quantity })) })); }
+    catch (e) { setError(friendlyError(e)); }
+    setBusy("");
+  }
+  async function invoice(action: "emitir" | "consultar") {
+    setBusy("nfe"); setError(null);
+    try { await callFunction("nfe", { action, order_id: o.id }); onChanged(); }
     catch (e) { setError(friendlyError(e)); }
     setBusy("");
   }
@@ -213,7 +381,18 @@ function OrderDrawer({ order: o, onClose, onChanged, canCancel }: { order: Order
           <Badge tone={STATUS[o.status]?.tone}>{STATUS[o.status]?.label}</Badge>
           <Badge tone="info">{CHANNEL_LABEL[o.channel] ?? o.channel}</Badge>
           {o.pricing_mode === "ATACADO" && <Badge tone="pink">Preço de atacado</Badge>}
+          {o.external_order_id && <Badge tone="neutral">Nº no canal: {o.external_order_id}</Badge>}
+          <span className="text-sm text-tinta-soft">Comprado em {fmtDateTime(o.created_at)}</span>
         </div>
+
+        <section className="flex flex-wrap items-center gap-2" aria-label="Prioridade">
+          <span className="text-sm font-bold">Prioridade:</span>
+          {PRIORITY.map((p) => (
+            <button key={p.v} onClick={() => run("prio", () => getSupabase().rpc("set_order_priority", { p_order_id: o.id, p_priority: p.v }))}
+              aria-pressed={o.priority === p.v}
+              className={cn("min-h-11 rounded-full px-4 text-sm font-extrabold ring-2", o.priority === p.v ? "ring-tinta " + (p.cls || "bg-white") : "bg-nuvem ring-transparent text-tinta-soft")}>{p.label}</button>
+          ))}
+        </section>
 
         <section className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl bg-nuvem p-4">
@@ -252,7 +431,13 @@ function OrderDrawer({ order: o, onClose, onChanged, canCancel }: { order: Order
           </ul>
           <p className="mt-2 text-right">Frete {brl(o.shipping_cents)} · <strong>Total {brl(o.total_cents)}</strong></p>
           {o.notes && <p className="mt-2 rounded-xl bg-[#fdf1dc] p-3 text-sm"><strong>Observação do cliente:</strong> {o.notes}</p>}
-          {o.internal_notes && <p className="mt-2 rounded-xl bg-nuvem p-3 text-sm"><strong>Nota interna:</strong> {o.internal_notes}</p>}
+        </section>
+
+        <section>
+          <label htmlFor="nota-interna" className="text-sm font-bold">Nota interna (só a equipe vê)</label>
+          <textarea id="nota-interna" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
+            className="mt-1 w-full rounded-2xl border-2 border-tinta/10 p-3 focus:border-elefante-600 focus:outline-none" placeholder="Ex.: cliente pediu para entregar depois do dia 20" />
+          {notes !== (o.internal_notes ?? "") && <Button variant="secondary" className="mt-2" loading={busy === "notes"} onClick={() => run("notes", () => getSupabase().rpc("set_order_internal_notes", { p_order_id: o.id, p_notes: notes }))}>Salvar nota</Button>}
         </section>
 
         {o.production_tasks.length > 0 && (
@@ -315,6 +500,21 @@ function OrderDrawer({ order: o, onClose, onChanged, canCancel }: { order: Order
           </section>
         )}
 
+        {canInvoice && !["AGUARDANDO_PAGAMENTO", "CANCELADO"].includes(o.status) && (
+          <section className="rounded-3xl bg-nuvem p-5">
+            <h3 className="flex items-center gap-2 text-xl"><FileText className="size-5" aria-hidden /> Nota fiscal</h3>
+            {!inv && <p className="mt-1 text-sm text-tinta-soft">Ainda sem nota. Confira o CPF/CNPJ e o endereço antes de emitir.</p>}
+            {inv && <p className="mt-1 text-sm"><Badge tone={inv.status === "AUTORIZADA" ? "ok" : inv.status === "ERRO" ? "danger" : "warn"}>{inv.status}</Badge>{inv.number && <> Nº {inv.number}</>}</p>}
+            {inv?.error && <p className="mt-2 rounded-xl bg-[#fbe7eb] p-3 text-sm text-erro">{inv.error}</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(!inv || inv.status === "ERRO") && <Button variant="secondary" loading={busy === "nfe"} onClick={() => invoice("emitir")}>Emitir NF-e</Button>}
+              {inv && inv.status !== "AUTORIZADA" && <Button variant="ghost" loading={busy === "nfe"} onClick={() => invoice("consultar")}>Atualizar situação</Button>}
+              {inv?.pdf_url && <a href={inv.pdf_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-bold text-elefante-600"><ExternalLink className="size-4" aria-hidden /> DANFE (PDF)</a>}
+              {inv?.xml_url && <a href={inv.xml_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-bold text-elefante-600"><ExternalLink className="size-4" aria-hidden /> XML</a>}
+            </div>
+          </section>
+        )}
+
         <div className="flex flex-wrap gap-3 border-t border-tinta/8 pt-4">
           {o.status === "ENVIADO" && <Button variant="secondary" loading={busy === "deliv"} onClick={() => run("deliv", () => getSupabase().rpc("set_order_status", { p_order_id: o.id, p_status: "ENTREGUE" }))}>Marcar como entregue</Button>}
           {canCancel && !["CANCELADO", "ENVIADO", "ENTREGUE"].includes(o.status) && (
@@ -339,6 +539,7 @@ function ManualOrder({ onClose, onCreated }: { onClose: () => void; onCreated: (
   const [addr, setAddr] = useState({ cep: "", street: "", number: "", complement: "", district: "", city: "", state: "" });
   const [shipping, setShipping] = useState("");
   const [paid, setPaid] = useState(true);
+  const [orderChannel, setOrderChannel] = useState("WHATSAPP");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -363,7 +564,7 @@ function ManualOrder({ onClose, onCreated }: { onClose: () => void; onCreated: (
       p_customer: { ...c, phone: onlyDigits(c.phone) },
       p_address: pickup ? null : { ...addr, cep: onlyDigits(addr.cep) },
       p_items: lines.map((l) => ({ variant_id: l.variant.id, quantity: l.quantity, customization: l.variant.products.is_customizable ? { nome: l.nome, cor_linha: l.cor } : null })),
-      p_shipping_cents: inputToCents(shipping) ?? 0, p_paid: paid, p_notes: notes || null,
+      p_shipping_cents: inputToCents(shipping) ?? 0, p_paid: paid, p_notes: notes || null, p_channel: orderChannel,
     });
     setBusy(false);
     if (error) return setError(friendlyError(error));
@@ -419,6 +620,11 @@ function ManualOrder({ onClose, onCreated }: { onClose: () => void; onCreated: (
           </>}
           <TextField label="Frete cobrado (R$)" inputMode="decimal" value={shipping} onChange={(e) => setShipping(e.target.value)} placeholder="0,00" />
           <TextField label="Observação" optional value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <SelectField label="De onde veio o pedido" value={orderChannel} onChange={(e) => setOrderChannel(e.target.value)} hint="Use para lançar à mão pedidos do Mercado Livre, Shopee ou Magalu enquanto a integração não estiver ligada.">
+            <option value="WHATSAPP">WhatsApp / Instagram / balcão</option>
+            <option value="MERCADO_LIVRE">Mercado Livre</option><option value="SHOPEE">Shopee</option><option value="MAGALU">Magalu</option>
+            <option value="SITE">Site</option><option value="ATACADO">Atacado</option>
+          </SelectField>
           <CheckField label="Pagamento já recebido (vai direto para a fila)" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="sm:col-span-2" />
         </section>
       </div>

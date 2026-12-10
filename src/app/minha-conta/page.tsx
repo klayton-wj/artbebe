@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LogOut } from "lucide-react";
+import { Gift, LogOut, Plus } from "lucide-react";
+import { MyOrders } from "@/components/store/my-orders";
+import { AddressForm } from "@/components/store/address-form";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -17,11 +19,13 @@ function Conta() {
   const { profile, signOut } = useAuth();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [company, setCompany] = useState<Company | null>(null);
+  const [adding, setAdding] = useState(false);
 
+  const loadAddresses = () => getSupabase().from("addresses").select("id, street, number, complement, district, city, state, cep").order("is_default", { ascending: false })
+    .then(({ data }) => setAddresses((data as Address[]) ?? []));
   useEffect(() => {
     const sb = getSupabase();
-    sb.from("addresses").select("id, street, number, complement, district, city, state, cep").order("is_default", { ascending: false })
-      .then(({ data }) => setAddresses((data as Address[]) ?? []));
+    loadAddresses();
     if (profile?.customer_type === "ATACADO")
       sb.from("companies").select("cnpj, legal_name, trade_name").maybeSingle().then(({ data }) => setCompany(data as Company | null));
   }, [profile?.customer_type]);
@@ -59,12 +63,21 @@ function Conta() {
               <li key={a.id}>{a.street}, {a.number}{a.complement ? ` — ${a.complement}` : ""}<br />{a.district}, {a.city}/{a.state} · {maskCep(a.cep)}</li>
             ))}
           </ul>
+          <div className="mt-3">{adding
+            ? <AddressForm makeDefault={!addresses.length} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); loadAddresses(); }} />
+            : <Button variant="ghost" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden /> Novo endereço</Button>}</div>
         </div>
       </section>
 
       <section className="mt-10">
         <h2 className="text-xl">Pedidos</h2>
-        <p className="mt-2 text-tinta-soft">Seus pedidos e o andamento da produção aparecem aqui.</p>
+        <MyOrders />
+      </section>
+
+      <section className="mt-10 rounded-3xl bg-algodao-100 p-5">
+        <h2 className="flex items-center gap-2 text-xl"><Gift className="size-5 text-rosa" aria-hidden /> Lista de chá de bebê</h2>
+        <p className="mt-1 text-tinta-soft">Monte a lista do enxoval e mande o link para a família presentear.</p>
+        <Link href="/listas/" className="mt-3 inline-flex min-h-12 items-center rounded-full bg-rosa px-6 font-extrabold text-white">Minhas listas</Link>
       </section>
 
       <div className="mt-12 flex flex-wrap gap-3">

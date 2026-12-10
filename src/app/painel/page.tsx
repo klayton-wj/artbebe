@@ -1,23 +1,32 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BadgePercent, ExternalLink, Image as ImageIcon, LayoutDashboard, Package, PlugZap, Settings, ShoppingBag, Store, Users } from "lucide-react";
+import { BadgePercent, Bell, BookOpen, Boxes, ExternalLink, Factory, History, Image as ImageIcon, LayoutDashboard, Package, PlugZap, Settings, ShoppingBag, Star, Store, UserRound, Users, Wallet } from "lucide-react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Logo } from "@/components/layout/logo";
 import { Produtos } from "@/components/painel/produtos";
+import { Avaliacoes, Avisos, Catalogo, Clientes, Estoque, Financeiro, Historico, Producao } from "@/components/painel/gestao";
 import { Banners, Configuracoes, Cupons, Equipe, Integracoes, Revendedores, VisaoGeral } from "@/components/painel/secoes";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { id: "visao", label: "Visão geral", icon: LayoutDashboard },
   { id: "produtos", label: "Produtos", icon: Package },
+  { id: "estoque", label: "Estoque e ficha técnica", icon: Boxes },
+  { id: "producao", label: "Produção", icon: Factory },
+  { id: "financeiro", label: "Financeiro", icon: Wallet },
+  { id: "clientes", label: "Clientes", icon: UserRound },
   { id: "banners", label: "Banners", icon: ImageIcon },
   { id: "cupons", label: "Cupons e promoções", icon: BadgePercent },
   { id: "revendedores", label: "Revendedores", icon: Store },
+  { id: "catalogo", label: "Catálogo em PDF", icon: BookOpen },
+  { id: "avaliacoes", label: "Avaliações", icon: Star },
+  { id: "avisos", label: "Avisos automáticos", icon: Bell },
   { id: "equipe", label: "Equipe e acessos", icon: Users },
   { id: "integracoes", label: "Integrações", icon: PlugZap },
   { id: "config", label: "Configurações", icon: Settings },
+  { id: "historico", label: "Histórico", icon: History },
 ] as const;
 type Section = (typeof NAV)[number]["id"];
 
@@ -29,11 +38,14 @@ function Painel() {
     const h = window.location.hash.slice(1) as Section;
     if (NAV.some((n) => n.id === h)) setSection(h);
   }, []);
+  useEffect(() => {
+    document.querySelector('[aria-label="Seções do painel"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [section]);
   const go = (s: string) => { setSection(s as Section); history.replaceState(null, "", `#${s}`); window.scrollTo({ top: 0 }); };
 
   return (
-    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] bg-nuvem lg:grid-cols-[264px_minmax(0,1fr)] lg:grid-rows-1">
-      <aside className="sticky top-0 z-30 flex min-w-0 flex-col gap-3 border-b border-tinta/8 bg-white px-4 pb-2 pt-3 shadow-[0_6px_20px_-16px_rgba(31,51,84,.5)] lg:h-dvh lg:gap-6 lg:border-b-0 lg:border-r lg:p-5 lg:shadow-none">
+    <div className="grid min-h-dvh print:block print:bg-white grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] bg-nuvem lg:grid-cols-[264px_minmax(0,1fr)] lg:grid-rows-1">
+      <aside className="print:hidden sticky top-0 z-30 flex min-w-0 flex-col gap-3 border-b border-tinta/8 bg-white px-4 pb-2 pt-3 shadow-[0_6px_20px_-16px_rgba(31,51,84,.5)] lg:h-dvh lg:gap-6 lg:border-b-0 lg:border-r lg:p-5 lg:shadow-none">
         <div className="flex items-center justify-between gap-3">
           <Logo size={40} />
           <span className="flex items-center gap-2">
@@ -62,7 +74,7 @@ function Painel() {
           <button onClick={signOut} className="mt-2 font-semibold text-elefante-600 hover:underline">Sair</button>
         </div>
       </aside>
-      <main className="min-w-0 px-4 pb-16 pt-5 sm:p-10">
+      <main className="min-w-0 px-4 pb-16 pt-5 sm:p-10 print:p-0">
         {section === "visao" && <VisaoGeral go={go} />}
         {section === "produtos" && <Produtos />}
         {section === "banners" && <Banners />}
@@ -71,6 +83,14 @@ function Painel() {
         {section === "equipe" && <Equipe />}
         {section === "integracoes" && <Integracoes />}
         {section === "config" && <Configuracoes />}
+        {section === "estoque" && <Estoque />}
+        {section === "producao" && <Producao />}
+        {section === "financeiro" && <Financeiro />}
+        {section === "clientes" && <Clientes />}
+        {section === "catalogo" && <Catalogo />}
+        {section === "avaliacoes" && <Avaliacoes />}
+        {section === "avisos" && <Avisos />}
+        {section === "historico" && <Historico />}
       </main>
     </div>
   );

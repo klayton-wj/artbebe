@@ -377,39 +377,106 @@ export function Equipe() {
 }
 
 // ============================================================ Integrações
-const INTEGRATIONS = [
-  { name: "Google Gemini (IA)", what: "Preenche produtos, escreve banners e sugere cupons.", need: "Chave grátis no Google AI Studio → segredo GEMINI_API_KEY no Supabase e publicar a função ai-assistente.", status: "Configurar" },
-  { name: "Melhor Envio", what: "Calcula o frete no carrinho (Correios, Jadlog, Loggi...) e gera etiquetas na Central de Pedidos.", need: "Conta no Melhor Envio + token → segredos MELHOR_ENVIO_TOKEN, MELHOR_ENVIO_CEP_ORIGEM, MELHOR_ENVIO_REMETENTE; publicar funções frete e etiqueta.", status: "Configurar" },
-  { name: "Mercado Pago", what: "Pagamento por Pix e cartão no site, com confirmação automática do pedido.", need: "Conta Mercado Pago (pode ser a mesma do Mercado Livre) + credenciais de produção.", status: "Próxima etapa" },
-  { name: "Mercado Livre", what: "Pedidos do ML caem na Central de Pedidos e o estoque sincroniza.", need: "Criar um aplicativo no portal de desenvolvedores do Mercado Livre (aprovação rápida).", status: "Próxima etapa" },
-  { name: "Shopee", what: "Pedidos da Shopee na Central, prazo de postagem e estoque sincronizado.", need: "Cadastro no Shopee Open Platform como vendedor. A aprovação demora: vale pedir já.", status: "Pedir acesso" },
-  { name: "Magazine Luiza", what: "Pedidos do Magalu na Central e estoque sincronizado.", need: "Ser vendedor no Magalu Marketplace e solicitar acesso à API de integração.", status: "Pedir acesso" },
+type IntegrationKey = "mercado_pago" | "melhor_envio" | "email" | "whatsapp" | "nfe" | "gemini" | "marketplaces";
+const INTEGRATIONS: { key: IntegrationKey; name: string; what: string; steps: string[] }[] = [
+  { key: "mercado_pago", name: "Mercado Pago", what: "Pix, cartão em até 12x e boleto no site. O pedido muda para Pago sozinho.",
+    steps: ["No Mercado Pago: Seu negócio → Configurações → Credenciais de produção → copie o Access Token.", "Supabase → Edge Functions → Secrets: MP_ACCESS_TOKEN e SITE_URL (endereço do site, sem barra no fim).", "Webhooks do Mercado Pago: aponte para a função mp-webhook e copie a assinatura secreta para MP_WEBHOOK_SECRET.", "Volte aqui e ligue \"Pagamento online\" em Configurações."] },
+  { key: "melhor_envio", name: "Melhor Envio", what: "Frete no carrinho (Correios, Jadlog, Loggi) e etiquetas na Central de Pedidos.",
+    steps: ["Crie a conta no Melhor Envio e gere um token em Integrações → Permissões de acesso.", "Secrets: MELHOR_ENVIO_TOKEN, MELHOR_ENVIO_CEP_ORIGEM e MELHOR_ENVIO_REMETENTE."] },
+  { key: "email", name: "E-mails automáticos", what: "Pedido recebido, pagamento aprovado, enviado, avaliar e carrinho abandonado.",
+    steps: ["Crie conta no Resend (grátis até 3 mil e-mails/mês) e confirme o domínio da loja.", "Secrets: RESEND_API_KEY e EMAIL_FROM (ex.: Art Bebê <pedidos@seudominio.com.br>).", "Ligue \"Avisos por e-mail\" em Configurações."] },
+  { key: "whatsapp", name: "WhatsApp automático", what: "Os mesmos avisos pelo WhatsApp oficial (API da Meta).",
+    steps: ["No Meta Business: WhatsApp → API → número da empresa. Copie o token permanente e o Phone number ID.", "Crie os 7 modelos com os nomes: pedido_recebido, pagamento_aprovado, pedido_pronto, pedido_enviado, avaliar, carrinho_abandonado, revenda_aprovada.", "Secrets: WHATSAPP_TOKEN e WHATSAPP_PHONE_ID. Ligue \"Avisos por WhatsApp\" em Configurações."] },
+  { key: "nfe", name: "Nota fiscal (NF-e)", what: "Emite a nota do pedido com um toque na Central de Pedidos.",
+    steps: ["Contrate a Focus NFe e envie o certificado A1 da empresa por lá.", "Secrets: FOCUS_NFE_TOKEN, FOCUS_NFE_CNPJ e FOCUS_NFE_AMBIENTE (homologacao para testar, producao para valer).", "Confira com o contador o NCM padrão e o CSOSN (Simples Nacional) em Configurações."] },
+  { key: "gemini", name: "Google Gemini (IA)", what: "Preenche produtos, escreve banners e sugere cupons. Recebe só dados de produto.",
+    steps: ["Chave grátis no Google AI Studio → secret GEMINI_API_KEY."] },
+  { key: "marketplaces", name: "Mercado Livre, Shopee e Magalu", what: "Pedidos caem na Central com a aba de cada canal; estoque sincronizado.",
+    steps: ["Use um integrador (Bling, Tiny ou Make) ligado às suas contas nos marketplaces.", "No integrador, configure o envio de pedidos para o endereço abaixo, com o cabeçalho x-integration-secret.", "Para estoque, o integrador consulta o mesmo endereço com action \"estoque\"."] },
 ];
+
 export function Integracoes() {
+  const [status, setStatus] = useState<Record<string, boolean> | null>(null);
+  const [statusErr, setStatusErr] = useState<string | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [open, setOpen] = useState<IntegrationKey | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    callFunction<{ status: Record<string, boolean> }>("integracoes", {}).then((r) => setStatus(r.status)).catch((e) => setStatusErr(friendlyError(e)));
+  }, []);
+  const endpoint = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/functions/v1/pedido-externo`;
+  async function showSecret() {
+    const { data, error } = await getSupabase().rpc("admin_integration_secret");
+    if (error) return setStatusErr(friendlyError(error));
+    setSecret(data as string);
+  }
+  const ok = (k: IntegrationKey) => k === "marketplaces" ? null : status ? !!status[k] : null;
   return (
     <div>
-      <SectionHeader title="Integrações" text="Tudo que conversa com o site. A estrutura no banco já está pronta; cada uma precisa da sua conta e chave." />
+      <SectionHeader title="Integrações" text="O site já está pronto para cada uma. Falta só a conta e a chave; as chaves ficam guardadas no Supabase, nunca aqui no navegador." />
+      {statusErr && <div className="mt-6"><Alert tone="error">{statusErr}</Alert></div>}
       <ul className="mt-8 grid gap-3 md:grid-cols-2">
-        {INTEGRATIONS.map((i) => (
-          <li key={i.name} className="flex flex-col gap-2 rounded-3xl bg-white p-6">
-            <div className="flex items-center justify-between gap-3"><p className="font-display text-xl">{i.name}</p><Badge tone={i.status === "Configurar" ? "warn" : "neutral"}>{i.status}</Badge></div>
-            <p>{i.what}</p>
-            <p className="text-sm text-tinta-soft">{i.need}</p>
-          </li>
-        ))}
+        {INTEGRATIONS.map((i) => {
+          const s = ok(i.key);
+          return (
+            <li key={i.key} className="flex flex-col gap-2 rounded-3xl bg-white p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-display text-xl">{i.name}</p>
+                {s === null ? <Badge tone="info">Via integrador</Badge> : s ? <Badge tone="ok">Conectado</Badge> : <Badge tone="warn">Falta a chave</Badge>}
+              </div>
+              <p>{i.what}</p>
+              {i.key === "nfe" && status?.nfe && !status.nfe_producao && <p className="text-sm font-bold text-[#8a5a00]">Em homologação: as notas ainda não valem.</p>}
+              <button onClick={() => setOpen(open === i.key ? null : i.key)} aria-expanded={open === i.key} className="mt-1 min-h-11 self-start font-bold text-elefante-600 underline-offset-4 hover:underline">
+                {open === i.key ? "Esconder passo a passo" : "Como ligar"}
+              </button>
+              {open === i.key && (
+                <ol className="ml-5 list-decimal space-y-1.5 text-[0.95rem]">{i.steps.map((st) => <li key={st}>{st}</li>)}</ol>
+              )}
+              {i.key === "marketplaces" && open === i.key && (
+                <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-nuvem p-4 text-sm">
+                  <p className="font-bold">Endereço para o integrador</p>
+                  <code className="break-all rounded-xl bg-white p-2">{endpoint}</code>
+                  <p className="font-bold">Segredo (x-integration-secret)</p>
+                  {secret ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <code className="break-all rounded-xl bg-white p-2">{secret}</code>
+                      <Button variant="secondary" onClick={() => { navigator.clipboard.writeText(secret); setCopied(true); }}>{copied ? "Copiado" : "Copiar"}</Button>
+                    </div>
+                  ) : <Button variant="secondary" onClick={showSecret}>Mostrar segredo</Button>}
+                  <p className="text-tinta-soft">Cole só no integrador. Não mande por WhatsApp ou e-mail.</p>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
 }
 
 // ============================================================ Configurações
-type Settings = { wholesale_min_first_order_cents: number; wholesale_min_reorder_cents: number; wholesale_auto_approve: boolean; site_handling_business_days: number; whatsapp_number: string | null; pickup_enabled: boolean; pickup_address: string | null; free_shipping_min_cents: number | null };
+type Settings = {
+  wholesale_min_first_order_cents: number; wholesale_min_reorder_cents: number; wholesale_auto_approve: boolean; site_handling_business_days: number;
+  whatsapp_number: string | null; pickup_enabled: boolean; pickup_address: string | null; free_shipping_min_cents: number | null;
+  payments_online_enabled: boolean; max_installments: number;
+  notify_email_enabled: boolean; notify_whatsapp_enabled: boolean; abandoned_cart_hours: number; review_request_days: number;
+  ga4_id: string | null; meta_pixel_id: string | null; nfe_enabled: boolean; nfe_auto_on_paid: boolean; default_ncm: string | null;
+};
+function Group({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-3xl bg-white p-5 sm:p-6">
+      <h2 className="text-2xl">{title}</h2>{text && <p className="mt-1 text-sm text-tinta-soft">{text}</p>}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
 export function Configuracoes() {
   const [s, setS] = useState<Settings | null>(null);
   const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { getSupabase().from("settings").select("*").single().then(({ data }) => setS(data as Settings)); }, []);
   if (!s) return <SectionHeader title="Configurações" />;
+  const set = (patch: Partial<Settings>) => setS({ ...s, ...patch });
   async function save() {
     setBusy(true); setMsg(null);
     const { error } = await getSupabase().from("settings").update(s!).eq("id", true);
@@ -418,20 +485,44 @@ export function Configuracoes() {
   }
   return (
     <div>
-      <SectionHeader title="Configurações da loja" />
+      <SectionHeader title="Configurações da loja" text="O que estiver desligado aqui não aparece para o cliente." />
       {msg && <div className="mt-6"><Alert tone={msg.tone}>{msg.text}</Alert></div>}
-      <div className="mt-8 grid max-w-3xl gap-5 rounded-3xl bg-white p-6 sm:grid-cols-2">
-        <TextField label="Pedido mínimo atacado — 1ª compra (R$)" inputMode="decimal" value={centsToInput(s.wholesale_min_first_order_cents)} onChange={(e) => setS({ ...s, wholesale_min_first_order_cents: inputToCents(e.target.value) ?? 0 })} />
-        <TextField label="Pedido mínimo atacado — recompra (R$)" inputMode="decimal" value={centsToInput(s.wholesale_min_reorder_cents)} onChange={(e) => setS({ ...s, wholesale_min_reorder_cents: inputToCents(e.target.value) ?? 0 })} />
-        <TextField label="Frete grátis a partir de (R$)" optional inputMode="decimal" value={centsToInput(s.free_shipping_min_cents)} onChange={(e) => setS({ ...s, free_shipping_min_cents: inputToCents(e.target.value) })} hint="Deixe vazio para desligar" />
-        <TextField label="Prazo para postar (dias úteis)" inputMode="numeric" value={String(s.site_handling_business_days)} onChange={(e) => setS({ ...s, site_handling_business_days: Number(e.target.value) || 0 })} hint="Para pronta entrega; peças sob encomenda somam os dias de produção" />
-        <TextField label="WhatsApp da loja" inputMode="numeric" value={s.whatsapp_number ?? ""} onChange={(e) => setS({ ...s, whatsapp_number: e.target.value.replace(/\D/g, "") })} hint="Com 55 e DDD" />
-        <TextField label="Endereço para retirada" optional value={s.pickup_address ?? ""} onChange={(e) => setS({ ...s, pickup_address: e.target.value })} />
-        <CheckField label="Permitir retirada na fábrica" checked={s.pickup_enabled} onChange={(e) => setS({ ...s, pickup_enabled: e.target.checked })} />
-        <CheckField label="Aprovar revendedor automaticamente" checked={s.wholesale_auto_approve} onChange={(e) => setS({ ...s, wholesale_auto_approve: e.target.checked })} />
-        <div className="sm:col-span-2"><Button onClick={save} loading={busy}>Salvar configurações</Button></div>
+      <div className="mt-8 flex max-w-3xl flex-col gap-4">
+        <Group title="Loja e entrega">
+          <TextField label="WhatsApp da loja" inputMode="numeric" value={s.whatsapp_number ?? ""} onChange={(e) => set({ whatsapp_number: e.target.value.replace(/\D/g, "") })} hint="Com 55 e DDD" />
+          <TextField label="Prazo para postar (dias úteis)" inputMode="numeric" value={String(s.site_handling_business_days)} onChange={(e) => set({ site_handling_business_days: Number(e.target.value) || 0 })} hint="Peças sob encomenda somam os dias de produção" />
+          <TextField label="Frete grátis a partir de (R$)" optional inputMode="decimal" value={centsToInput(s.free_shipping_min_cents)} onChange={(e) => set({ free_shipping_min_cents: inputToCents(e.target.value) })} hint="Vazio = sem frete grátis" />
+          <TextField label="Endereço para retirada" optional value={s.pickup_address ?? ""} onChange={(e) => set({ pickup_address: e.target.value })} />
+          <CheckField label="Permitir retirada na fábrica" checked={s.pickup_enabled} onChange={(e) => set({ pickup_enabled: e.target.checked })} />
+        </Group>
+        <Group title="Atacado">
+          <TextField label="Pedido mínimo — 1ª compra (R$)" inputMode="decimal" value={centsToInput(s.wholesale_min_first_order_cents)} onChange={(e) => set({ wholesale_min_first_order_cents: inputToCents(e.target.value) ?? 0 })} />
+          <TextField label="Pedido mínimo — recompra (R$)" inputMode="decimal" value={centsToInput(s.wholesale_min_reorder_cents)} onChange={(e) => set({ wholesale_min_reorder_cents: inputToCents(e.target.value) ?? 0 })} />
+          <CheckField label="Aprovar revendedor automaticamente" checked={s.wholesale_auto_approve} onChange={(e) => set({ wholesale_auto_approve: e.target.checked })} />
+        </Group>
+        <Group title="Pagamento online" text="Ligue só depois de colocar a chave do Mercado Pago (veja Integrações).">
+          <CheckField label="Pagamento online no site (Mercado Pago)" checked={s.payments_online_enabled} onChange={(e) => set({ payments_online_enabled: e.target.checked })} />
+          <SelectField label="Parcelar em até" value={String(s.max_installments)} onChange={(e) => set({ max_installments: Number(e.target.value) })}>
+            {[1, 2, 3, 4, 5, 6, 10, 12].map((n) => <option key={n} value={n}>{n === 1 ? "À vista" : `${n}x`}</option>)}
+          </SelectField>
+        </Group>
+        <Group title="Avisos automáticos" text="Mensagens ao cliente quando o pedido muda. Precisam das chaves de e-mail ou WhatsApp.">
+          <CheckField label="Avisos por e-mail" checked={s.notify_email_enabled} onChange={(e) => set({ notify_email_enabled: e.target.checked })} />
+          <CheckField label="Avisos por WhatsApp" checked={s.notify_whatsapp_enabled} onChange={(e) => set({ notify_whatsapp_enabled: e.target.checked })} />
+          <TextField label="Lembrar carrinho abandonado depois de (horas)" inputMode="numeric" value={String(s.abandoned_cart_hours)} onChange={(e) => set({ abandoned_cart_hours: Number(e.target.value) || 0 })} hint="0 = não lembrar" />
+          <TextField label="Pedir avaliação depois da entrega (dias)" inputMode="numeric" value={String(s.review_request_days)} onChange={(e) => set({ review_request_days: Number(e.target.value) || 0 })} />
+        </Group>
+        <Group title="Nota fiscal">
+          <CheckField label="Emissão de NF-e ligada" checked={s.nfe_enabled} onChange={(e) => set({ nfe_enabled: e.target.checked })} />
+          <TextField label="NCM padrão" inputMode="numeric" value={s.default_ncm ?? ""} onChange={(e) => set({ default_ncm: e.target.value.replace(/\D/g, "").slice(0, 8) })} hint="Confirme com o contador. Cada produto pode ter o seu." />
+        </Group>
+        <Group title="Medição e anúncios" text="Só são ligados depois que o visitante aceita o aviso de cookies.">
+          <TextField label="Google Analytics 4 (ID)" optional placeholder="G-XXXXXXXXXX" value={s.ga4_id ?? ""} onChange={(e) => set({ ga4_id: e.target.value.trim().toUpperCase() || null })} />
+          <TextField label="Pixel da Meta (ID)" optional inputMode="numeric" value={s.meta_pixel_id ?? ""} onChange={(e) => set({ meta_pixel_id: e.target.value.replace(/\D/g, "") || null })} />
+          <p className="text-sm sm:col-span-2">Feed de produtos para Google Shopping e catálogo do Instagram: <code className="break-all rounded bg-nuvem px-1.5 py-0.5">{typeof window !== "undefined" ? `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ""}/feeds/google.xml` : "/feeds/google.xml"}</code></p>
+        </Group>
+        <div className="sticky bottom-3 z-10"><Button onClick={save} loading={busy} className="w-full shadow-lg sm:w-auto">Salvar configurações</Button></div>
       </div>
     </div>
   );
 }
-

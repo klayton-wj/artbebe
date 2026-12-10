@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { ConfigWarning } from "@/components/layout/config-warning";
+import { Consent } from "@/components/layout/consent";
 import { SITE_URL } from "@/lib/catalog-build";
 
 const description = "Enxoval de bebê direto da fábrica em São Paulo: kits de berço, lençóis, ninhos, almofadas de amamentação e panos de boca. Frete para todo o Brasil e revenda a partir de R$ 500.";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <ConfigWarning />
           {children}
+          <Consent />
         </AuthProvider>
       </body>
     </html>

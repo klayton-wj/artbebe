@@ -56,7 +56,7 @@ export function Stat({ label, value, tone }: { label: string; value: ReactNode; 
   );
 }
 
-export const CHANNEL_LABEL: Record<string, string> = { SITE: "Site", ATACADO: "Atacado", SHOPEE: "Shopee", MERCADO_LIVRE: "Mercado Livre", WHATSAPP: "WhatsApp" };
+export const CHANNEL_LABEL: Record<string, string> = { SITE: "Site", ATACADO: "Atacado", SHOPEE: "Shopee", MERCADO_LIVRE: "Mercado Livre", WHATSAPP: "WhatsApp", MAGALU: "Magalu" };
 
 export const centsToInput = (c: number | null | undefined) => (c == null ? "" : (c / 100).toFixed(2).replace(".", ","));
 export const inputToCents = (v: string) => {

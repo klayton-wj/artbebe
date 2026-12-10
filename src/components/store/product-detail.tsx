@@ -7,6 +7,8 @@ import { ProductGrid } from "@/components/store/featured-products";
 import { CheckField, SelectField, TextField } from "@/components/ui/field";
 import { fetchProduct, fetchWholesalePrices, type Product } from "@/lib/catalog";
 import { cart } from "@/lib/cart";
+import { ProductReviews, RatingSummary } from "@/components/store/reviews";
+import { Gift } from "lucide-react";
 import { brl, cn, whatsappLink } from "@/lib/utils";
 
 const THREAD_HEX: Record<string, string> = { Rosa: "#d97f9b", Azul: "#4f93c2", Bege: "#a8865e", "Verde água": "#4fa69a", Cinza: "#7c8696" };
@@ -100,6 +102,7 @@ export function ProductDetail({ slug, initial }: { slug: string; initial?: Produ
 
         <div>
           <h1 className="text-4xl sm:text-5xl">{product.name}</h1>
+          <RatingSummary productId={product.id} />
           <p className="mt-4">
             {variant.compare_at_price_cents && variant.compare_at_price_cents > variant.retail_price_cents && <span className="mr-3 text-lg text-tinta-soft line-through">{brl(variant.compare_at_price_cents)}</span>}
             <span className="font-display text-5xl font-bold">{brl(variant.retail_price_cents)}</span>
@@ -166,7 +169,10 @@ export function ProductDetail({ slug, initial }: { slug: string; initial?: Produ
               <Check className="size-5" aria-hidden /> Adicionado. <Link href="/carrinho/" className="underline">Ver carrinho</Link>
             </p>
           )}
-          <a href={whatsappLink(waText)} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-bold text-elefante-600 hover:underline">Prefere comprar pelo WhatsApp?</a>
+          <div className="mt-2 flex flex-wrap gap-x-5">
+            <a href={whatsappLink(waText)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-bold text-elefante-600 hover:underline">Prefere comprar pelo WhatsApp?</a>
+            <Link href={`/listas/?add=${variant.id}`} className="inline-flex min-h-11 items-center gap-1.5 font-bold text-rosa hover:underline"><Gift className="size-4" aria-hidden /> Pôr na lista de chá de bebê</Link>
+          </div>
 
           {product.production_days > 0 && (
             <p className="mt-6 rounded-2xl bg-nuvem p-4 text-[0.95rem]">Peça feita sob encomenda: produção em até <strong>{product.production_days} dias úteis</strong> depois da confirmação do pagamento, mais o prazo de entrega.</p>
@@ -179,6 +185,8 @@ export function ProductDetail({ slug, initial }: { slug: string; initial?: Produ
           )}
         </div>
       </div>
+
+      <ProductReviews productId={product.id} />
 
       <section className="mt-20">
         <h2 className="mb-8 text-3xl">Você também pode gostar</h2>

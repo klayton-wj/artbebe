@@ -38,7 +38,8 @@ Next.js 16 (App Router, `output: "export"`) · TypeScript · Tailwind CSS 4 · c
    `variant_costs`/`inventory_items` (só equipe). Não coloque custo ou preço de atacado em tabela pública.
 5. **Dinheiro em centavos (int).** Documentos só com dígitos (CNPJ pode ter letras A-Z desde jul/2026).
 6. **Migrations são imutáveis** depois de aplicadas em produção: mudança = nova migration.
-7. Static export: **sem** Server Actions, route handlers, middleware/proxy, `cookies()`, ISR, `next/image` otimizado.
+7. Static export: **sem** Server Actions, route handlers dinâmicos, middleware/proxy, `cookies()`, ISR, `next/image` otimizado.
+   Exceção: arquivos gerados no build com `export const dynamic = "force-static"` (`sitemap.ts`, `feeds/google.xml/route.ts`).
    Rotas dinâmicas precisam de `generateStaticParams` (build) ou query string (`/produto/?slug=`).
 
 ## Papéis e áreas
@@ -63,12 +64,19 @@ Next.js 16 (App Router, `output: "export"`) · TypeScript · Tailwind CSS 4 · c
 ## Mapa do repositório
 ```
 supabase/migrations/   0001 core · 0002 marketplaces · 0003 lucro/recompra · 0004 grants · 0005 vitrine · 0006 painel/central/envios
+                       · 0008 canal Magalu · 0009 loja+SaaS completo (prioridade, avisos, lista de chá, avaliações, financeiro,
+                       clientes, NF-e, histórico) · 0010 segredos no Vault + cron de avisos · 0011 custo do item só para equipe
 supabase/seed.sql      categorias e configurações iniciais (produtos de exemplo, desativados pelo catálogo real)
 supabase/catalogo_artbebe.sql  catálogo real (6 produtos da loja Nuvemshop) + banners
-supabase/functions/    Edge Functions (Deno, arquivo único cada): ai-assistente (Gemini), frete e etiqueta (Melhor Envio)
-src/app/               loja (/, produtos, produto/[slug], carrinho, revenda), conta (entrar, cadastro, minha-conta),
+supabase/functions/    Edge Functions (Deno, arquivo único cada): ai-assistente (Gemini), frete e etiqueta (Melhor Envio),
+                       pagamento + mp-webhook (Mercado Pago), notificar (Resend/WhatsApp), nfe (Focus NFe),
+                       pedido-externo (Bling/Tiny/Make, segredo x-integration-secret), integracoes (status das chaves)
+src/app/               loja (/, produtos, produto/[slug], carrinho = checkout, pedido/?n=, lista/?l=, listas/, trocas, privacidade),
+                       conta (entrar, cadastro, minha-conta), feeds/google.xml,
                        painel/ (só ADMIN) e pedidos/ (Central de Pedidos: ADMIN, ATENDIMENTO, PRODUCAO)
-src/components/        ui/, auth/, layout/, home/, store/ (vitrine), painel/ (seções do painel)
+src/components/        ui/, auth/, layout/ (consent = aviso de cookies), home/, store/ (vitrine, address-form, reviews, my-orders),
+                       painel/ (secoes.tsx, produtos.tsx, gestao.tsx: estoque, produção, financeiro, clientes, avaliações,
+                       avisos, histórico, catálogo PDF)
 src/lib/               supabase/client.ts, validators/documents.ts (CPF/CNPJ/CEP/telefone), brasil-api.ts
 docs/ARQUITETURA.md    fluxos, modelo de dados e plano de sprints
 .claude/skills/        regras de domínio: loja-atacado-varejo, fabrica-kits-producao
@@ -91,3 +99,10 @@ Banco: crie uma migration nova em `supabase/migrations/` e rode o conteúdo no S
 - Migration nova: testada (local com `supabase db reset` ou num branch do Supabase) e com RLS + grants.
 - Leia a skill do domínio antes de mexer em carrinho/checkout/atacado (`loja-atacado-varejo`) ou
   estoque/produção/lucro (`fabrica-kits-producao`).
+
+## Integrações "prontas, só falta a chave"
+- Cada função responde `{configured:false}` ou 503 com a mensagem do segredo que falta; o site cai no WhatsApp.
+- Não mostre na loja nada que dependa de chave desligada (parcelamento só com `payments_online_enabled`).
+- Avisos: triggers enfileiram em `notification_queue`; o cron `enviar-avisos` chama `notificar` a cada 2 min.
+- Ainda não implementados (não ofereça na interface): desconto no Pix e NF-e automática ao pagar
+  (colunas `pix_discount_percent` e `nfe_auto_on_paid` existem, sem uso).
