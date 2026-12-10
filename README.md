@@ -1,129 +1,119 @@
-# Art Bebê — site e painel
+# Art Bebê — loja, painel do dono e central de pedidos
 
-Loja da Art Bebê (varejo com CPF, atacado com CNPJ) + painel da fábrica.
+Loja da Art Bebê (varejo com CPF, atacado com CNPJ), painel do dono com IA e Central de Pedidos para a equipe.
 Código no GitHub, banco no Supabase, site publicado pelo GitHub Actions. Nada para instalar no computador.
 
-> Visão técnica completa e regras para a IA: [`CLAUDE.md`](CLAUDE.md).
+> Visão técnica e regras para a IA: [`CLAUDE.md`](CLAUDE.md).
+
+## Quem acessa o quê
+
+| Quem | Onde entra | O que vê |
+|---|---|---|
+| Cliente (CPF) | `/minha-conta/` | Dados, endereços, pedidos |
+| Revendedor (CNPJ) | `/minha-conta/` | Igual ao cliente + preço de atacado depois de aprovado |
+| **Dono** (ADMIN) | `/painel/` | Tudo: produtos com IA, banners, cupons, revendedores, equipe, integrações, configurações + Central de Pedidos |
+| **Atendimento** | `/pedidos/` | Central de Pedidos, pedido manual, cancelar |
+| **Produção** | `/pedidos/` | Central de Pedidos (fila, etiquetas, envio). Sem preços de custo nem configurações |
 
 ---
 
-## Como colocar no ar (passo a passo, só pelo navegador)
+## 1. Banco de dados (Supabase → SQL Editor)
 
-Tempo estimado: 40 minutos. Você vai precisar de um e-mail e de uma conta no GitHub.
+Rode cada arquivo **uma vez**, nesta ordem (copiar tudo → colar → **Run** → "Success"):
 
-### Parte 1 — Banco de dados (Supabase)
+1. `supabase/migrations/20261209000100_core.sql`
+2. `supabase/migrations/20261209000200_marketplaces.sql`
+3. `supabase/migrations/20261209000300_lucro_recompra.sql`
+4. `supabase/migrations/20261209000400_grants.sql` — sem ela o login fica carregando
+5. `supabase/migrations/20261209000500_vitrine.sql` — banners
+6. `supabase/migrations/20261209000600_saas_painel.sql` — painel, central de pedidos, etiquetas
+7. `supabase/seed.sql` — só na primeira vez (cria categorias e configurações)
+8. `supabase/catalogo_artbebe.sql` — **os 6 produtos reais da loja**, fotos e banners
 
-1. Acesse **supabase.com** → **Start your project** → entre com sua conta do GitHub.
-2. **New project**:
-   - Name: `artbebe`
-   - Database Password: clique em **Generate a password** e **guarde essa senha** (num gerenciador de senhas).
-   - Region: **South America (São Paulo)**.
-   - Plano: Free.
-   - Clique em **Create new project** e espere uns 2 minutos.
-3. (Recomendado) Menu **Database → Extensions** → procure `pg_cron` → ligue. Isso cancela sozinho pedidos não pagos.
-4. Menu **SQL Editor** → **New query**. Rode os arquivos **nesta ordem**, um de cada vez:
-   1. `supabase/migrations/20261209000100_core.sql`
-   2. `supabase/migrations/20261209000200_marketplaces.sql`
-   3. `supabase/migrations/20261209000300_lucro_recompra.sql`
-   4. `supabase/seed.sql` (produtos de exemplo, preços fictícios)
+Já rodou os primeiros numa versão anterior? Rode só os que faltam (ex.: 4, 5, 6 e 8).
+Se aparecer "already exists", aquele arquivo já tinha sido aplicado: pule para o próximo.
 
-   Para cada um: abra o arquivo no GitHub (ou no seu computador), copie tudo, cole no editor, clique **Run**.
-   Tem que aparecer **Success. No rows returned**. Se der erro, pare e anote a mensagem.
-   **Não rode o mesmo arquivo duas vezes** (dá erro de "already exists").
-5. Confira: menu **Table Editor** deve listar tabelas como `products`, `orders`, `profiles`.
-6. Pegue as chaves: engrenagem **Project Settings → API Keys** (ou **Data API**):
-   - **Project URL**: algo como `https://abcdxyz.supabase.co`
-   - **Publishable key** (ou **anon public** na aba *Legacy API keys*)
-   
-   Essas duas são públicas, podem ir no site. **Nunca** use a `service_role`/`secret` no site.
+**Virar dono do painel** (troque pelo e-mail da sua conta no site):
+```sql
+update public.profiles set role = 'ADMIN' where email = 'seu@email.com';
+```
 
-### Parte 2 — Código no GitHub
+## 2. Código no GitHub
 
-7. Em **github.com** → **+** (canto superior direito) → **New repository**:
-   - Repository name: `artbebe`
-   - **Public** (o GitHub Pages grátis exige repositório público; não há senha no código, a segurança está no Supabase)
-   - Não marque README nem .gitignore → **Create repository**.
-8. Descompacte o `artbebe.zip` no seu computador (só extrair, não instala nada).
-9. Na página do repositório vazio, clique no link **uploading an existing file**.
-   Abra a pasta `artbebe` descompactada, **selecione tudo que está dentro dela** e arraste para a página.
-   - Atenção às pastas que começam com ponto: **`.github`** e **`.claude`**. No Windows elas aparecem normal;
-     no Mac aperte `Cmd + Shift + .` no Finder para mostrar.
-   - Escreva "Primeira versão" em *Commit changes* → **Commit changes**.
-10. Confira se existe o arquivo `.github/workflows/deploy-pages.yml` no repositório.
-    Se não subiu: **Add file → Create new file**, nome `.github/workflows/deploy-pages.yml`,
-    cole o conteúdo do arquivo do zip e salve.
+Repositório → **Add file → Upload files** → arraste o conteúdo da pasta `artbebe` (inclusive `.github`)
+→ **Commit changes**. Arquivos com o mesmo nome são substituídos. O site se publica sozinho em ~3 min
+e se republica a cada 6 horas (para produtos novos ganharem página no Google).
 
-### Parte 3 — Ligar a publicação
+Variáveis em **Settings → Secrets and variables → Actions → Variables**:
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_WHATSAPP`.
 
-11. No repositório: **Settings → Pages** → em *Build and deployment*, **Source = GitHub Actions**.
-12. **Settings → Secrets and variables → Actions** → aba **Variables** → **New repository variable**. Crie:
+Supabase → **Authentication → URL Configuration**: Site URL e Redirect URL `https://SEU-USUARIO.github.io/artbebe/**`.
 
-    | Name | Value |
-    |---|---|
-    | `NEXT_PUBLIC_SUPABASE_URL` | a Project URL do passo 6 |
-    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | a Publishable/anon key do passo 6 |
-    | `NEXT_PUBLIC_WHATSAPP` | `5511963248173` |
+## 3. IA grátis (Google Gemini) — preencher produtos, banners e cupons
 
-13. Aba **Actions** → clique em **Publicar site (GitHub Pages)** → **Run workflow** → **Run workflow**.
-    Espere ficar com o ✓ verde (uns 2 a 3 minutos). Se ficar vermelho, clique nele e veja qual etapa falhou.
-14. O endereço aparece no resumo da execução e em **Settings → Pages**:
-    `https://SEU-USUARIO.github.io/artbebe/`
+1. Acesse **aistudio.google.com** → **Get API key** → **Create API key** → copie.
+2. Supabase → **Edge Functions → Secrets** → **Add new secret**: `GEMINI_API_KEY` = a chave.
+   (Opcional: `GEMINI_MODEL` para trocar o modelo; padrão `gemini-2.5-flash`.)
+3. **Edge Functions → Deploy a new function → Via Editor** → nome **`ai-assistente`** →
+   apague o exemplo, cole o conteúdo de `supabase/functions/ai-assistente/index.ts` → **Deploy**.
+4. Teste: Painel → Produtos → Novo produto → envie uma foto → **Preencher com IA**.
 
-### Parte 4 — Ligar o login ao endereço do site
+> Plano gratuito: o Google pode usar o conteúdo enviado para melhorar os produtos dele. Por isso a IA recebe só
+> fotos e dados de produto, nunca dados de clientes. Há limite de uso por minuto/dia; se estourar, espere e tente de novo.
 
-15. Volte ao Supabase → **Authentication → URL Configuration**:
-    - **Site URL**: `https://SEU-USUARIO.github.io/artbebe/`
-    - **Redirect URLs** → **Add URL**: `https://SEU-USUARIO.github.io/artbebe/**` → Save.
+## 4. Frete no carrinho e etiquetas (Melhor Envio)
 
-    Sem isso, os links de "confirmar e-mail" e "recuperar senha" levam para o lugar errado.
+1. Crie conta em **melhorenvio.com.br** (para testes existe **sandbox.melhorenvio.com.br**).
+2. Em **Integrações → Permissões de acesso → Gerar novo token**, marque as permissões de cotação, carrinho,
+   compra, geração e impressão de etiquetas. Copie o token.
+3. Supabase → **Edge Functions → Secrets**:
 
-### Parte 5 — Criar o administrador e testar
+   | Segredo | Valor |
+   |---|---|
+   | `MELHOR_ENVIO_TOKEN` | o token |
+   | `MELHOR_ENVIO_CEP_ORIGEM` | CEP da fábrica, só números |
+   | `MELHOR_ENVIO_EMAIL` | e-mail de contato da loja |
+   | `MELHOR_ENVIO_REMETENTE` | `{"name":"Art Bebê","phone":"11963248173","email":"...","company_document":"35248741000170","address":"Rua ...","number":"...","complement":"","district":"...","city":"São Paulo","state_abbr":"SP","postal_code":"..."}` |
+   | `MELHOR_ENVIO_SANDBOX` | `true` enquanto testa; apague para valer |
 
-16. Abra o site → **Criar cadastro → Comprar para mim** → faça seu cadastro com seu CPF e e-mail.
-17. Abra o e-mail de confirmação e clique no link (olhe o spam).
-18. No Supabase → **SQL Editor** → rode (trocando o e-mail):
-    ```sql
-    update public.profiles set role = 'ADMIN' where email = 'seu@email.com';
-    ```
-19. Entre no site com seu e-mail e senha → aparece o link **Painel**.
-20. Teste o atacado: em outra janela anônima, faça um cadastro **Revender na minha loja** com um CNPJ válido
-    (pode ser o de uma empresa sua). Ele aparece no **Painel → Revendedores → Aguardando** para você aprovar.
+4. Publique **`frete`** (desmarque **Verify JWT**: o carrinho calcula sem login) e **`etiqueta`** (Verify JWT ligado),
+   colando os arquivos de `supabase/functions/`.
+5. Teste: carrinho → CEP → aparecem as transportadoras. Central de Pedidos → pedido → **Ver fretes e gerar etiqueta**.
+   A etiqueta é paga com o saldo da carteira do Melhor Envio.
 
-Pronto: a cada alteração enviada para a branch `main`, o site se publica sozinho de novo.
+## 5. Equipe
+
+A pessoa cria conta no site (como cliente) → **Painel → Equipe e acessos** → e-mail + tipo de acesso.
+
+## 6. Google (SEO)
+
+- Cada produto tem página própria com título, descrição, foto de compartilhamento e dados estruturados.
+- `sitemap.xml` e `robots.txt` são gerados sozinhos.
+- Com domínio próprio: **search.google.com/search-console** → adicionar o domínio → enviar `https://SEU-DOMINIO/sitemap.xml`.
 
 ---
+
+## O que já funciona
+
+- Loja: banner em tela cheia, categorias, vitrine, página de produto, busca, carrinho com frete, pedido pelo WhatsApp.
+- Cadastro CPF/CNPJ, login, recuperação de senha, aprovação de revendedores, preço de atacado.
+- Painel do dono: produtos com fotos e IA, banners com IA, cupons com sugestões da IA, equipe, configurações.
+- Central de Pedidos: organizada por prazo de postagem (atrasados, hoje, amanhã) e por estado de destino; endereço
+  para copiar, WhatsApp do cliente, nome bordado em destaque, etapas da produção, etiqueta, rastreio,
+  pedido manual para vendas do WhatsApp, impressão da lista.
+
+## Próximas etapas
+
+1. **Pagamento no site** (Pix e cartão pelo Mercado Pago): pedido entra pago na Central sozinho.
+2. **Mercado Livre** → **Shopee** → **Magazine Luiza**: pedidos na Central e estoque sincronizado (estrutura pronta no banco).
+3. **Lucro real por canal** no painel (as contas já existem no banco).
 
 ## Antes de vender de verdade
 
-- **GitHub Pages é só para homologação**: os termos do GitHub não permitem loja virtual no Pages.
-  Para produção use **Cloudflare Pages** (grátis, uso comercial permitido): *Workers & Pages → Create → Pages →
-  Connect to Git* → escolha o repositório → Build command `npm run build`, Output `out`, e as mesmas variáveis
-  do passo 12 (sem `NEXT_PUBLIC_BASE_PATH`). Depois aponte o domínio próprio (ex.: `artbebe.com.br`) e atualize
-  o passo 15 com o domínio.
-- **E-mails**: o envio padrão do Supabase serve para testes, com limite baixo por hora. Para clientes reais,
-  configure um SMTP próprio em *Authentication → Emails → SMTP Settings* (Resend, Brevo etc.).
-- **Supabase Pro** (US$ 25/mês) quando houver pedidos reais: backups diários e o projeto não pausa.
-  No plano grátis, projeto sem atividade por 7 dias é pausado e não há backup.
-- Troque `public/logo-artbebe.png` pelo logo original em alta (o atual foi recortado do Instagram).
-- Preencha os textos de **/termos** e **/privacidade** (LGPD).
-
-## Desenvolvimento
-
-```bash
-npm install
-cp .env.example .env.local   # preencha URL e chave do Supabase
-npm run dev                  # http://localhost:3000
-npm test && npm run build    # o build gera a pasta out/
-```
-Ou abra o repositório num **GitHub Codespace** (botão *Code → Codespaces*) para programar no navegador.
-
-## O que já existe (Sprint 1)
-
-- Cadastro varejo (CPF) e atacado (CNPJ, inclusive alfanumérico) em 3 etapas, com busca de CEP e CNPJ.
-- Login, recuperar e redefinir senha, minha conta.
-- Painel com aprovação de revendedores.
-- Banco completo: catálogo com kits, estoque por ficha técnica, pedidos com preço de atacado automático,
-  fila de produção com prazo, marketplaces e lucro real por canal (telas nas próximas sprints).
-
-Próximas: Sprint 2 catálogo + cadastro de produtos/estoque no painel · Sprint 3 carrinho, checkout Pix/cartão
-(Mercado Pago), frete e fila de produção · Fase 2 Shopee/Mercado Livre · Fase 3 lucro real e QR de recompra.
+- **Produção fora do GitHub Pages** (os termos do Pages não permitem loja): Cloudflare Pages ligado ao mesmo
+  repositório, build `npm run build`, saída `out`, mesmas variáveis. Depois aponte o domínio e atualize as URLs no Supabase.
+- **E-mails**: SMTP próprio (Resend, Brevo...) em Authentication → Emails.
+- **Supabase Pro** quando houver pedidos reais (backups diários, projeto não pausa).
+- **Fotos**: os produtos importados usam fotos hospedadas na Nuvemshop. Antes de cancelar a loja antiga,
+  envie as fotos pelo Painel → Produtos (passam a ficar no Supabase).
+- Textos de **/termos** e **/privacidade** (LGPD).

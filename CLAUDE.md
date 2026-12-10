@@ -41,6 +41,16 @@ Next.js 16 (App Router, `output: "export"`) · TypeScript · Tailwind CSS 4 · c
 7. Static export: **sem** Server Actions, route handlers, middleware/proxy, `cookies()`, ISR, `next/image` otimizado.
    Rotas dinâmicas precisam de `generateStaticParams` (build) ou query string (`/produto/?slug=`).
 
+## Papéis e áreas
+- `ADMIN` = dono: `/painel/` + `/pedidos/`. `ATENDIMENTO` e `PRODUCAO`: só `/pedidos/` (redirecionados pelo `RequireAuth roles`).
+- A proteção real é o RLS/RPC: `admin_save_product`, `set_role_by_email` exigem ADMIN; `create_manual_order` ADMIN/ATENDIMENTO.
+- IA (Gemini, plano grátis): só recebe dados de PRODUTO, nunca de clientes/pedidos.
+
+## SEO
+- `/produto/[slug]/` é gerado no build (`src/lib/catalog-build.ts` lê o Supabase na hora do build) com metadata,
+  Open Graph e JSON-LD. Produto criado depois do build abre pela `not-found.tsx` (lê o banco no navegador) até o
+  próximo build (workflow roda a cada 6 h). `sitemap.ts` e `robots.ts` são estáticos.
+
 ## Convenções
 - Interface e mensagens de erro em **pt-BR**; código (tabelas, colunas, funções, variáveis) em **inglês**.
 - Valores de status/enums em pt-BR MAIÚSCULO: `AGUARDANDO_PAGAMENTO`, `NA_FILA_BORDADO`, `ATACADO`...
@@ -52,11 +62,13 @@ Next.js 16 (App Router, `output: "export"`) · TypeScript · Tailwind CSS 4 · c
 
 ## Mapa do repositório
 ```
-supabase/migrations/   0001 core (MVP) · 0002 marketplaces · 0003 lucro real e recompra
-supabase/seed.sql      produtos de exemplo (preços FICTÍCIOS)
-supabase/functions/    Edge Functions (Deno) — ver README da pasta
-src/app/               páginas (entrar, cadastro, minha-conta, painel, revenda...)
-src/components/        ui/, auth/, layout/, home/
+supabase/migrations/   0001 core · 0002 marketplaces · 0003 lucro/recompra · 0004 grants · 0005 vitrine · 0006 painel/central/envios
+supabase/seed.sql      categorias e configurações iniciais (produtos de exemplo, desativados pelo catálogo real)
+supabase/catalogo_artbebe.sql  catálogo real (6 produtos da loja Nuvemshop) + banners
+supabase/functions/    Edge Functions (Deno, arquivo único cada): ai-assistente (Gemini), frete e etiqueta (Melhor Envio)
+src/app/               loja (/, produtos, produto/[slug], carrinho, revenda), conta (entrar, cadastro, minha-conta),
+                       painel/ (só ADMIN) e pedidos/ (Central de Pedidos: ADMIN, ATENDIMENTO, PRODUCAO)
+src/components/        ui/, auth/, layout/, home/, store/ (vitrine), painel/ (seções do painel)
 src/lib/               supabase/client.ts, validators/documents.ts (CPF/CNPJ/CEP/telefone), brasil-api.ts
 docs/ARQUITETURA.md    fluxos, modelo de dados e plano de sprints
 .claude/skills/        regras de domínio: loja-atacado-varejo, fabrica-kits-producao
