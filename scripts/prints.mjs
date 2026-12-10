@@ -35,6 +35,7 @@ async function ctx(viewport, who, extra = {}) {
 }
 
 async function shot(c, name, path, { full = false, wait = 2500, act } = {}) {
+  if (pedido.only && !pedido.only.includes(name)) return;
   const p = await c.newPage();
   const errs = [];
   p.on("pageerror", (e) => errs.push(e.message));
