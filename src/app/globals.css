@@ -61,3 +61,8 @@
   &::-webkit-scrollbar { display: none; }
 }
 
+
+/* Celular: campo com letra menor que 16px faz o iPhone dar zoom ao tocar. Fora das camadas para valer sobre text-sm. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
+}

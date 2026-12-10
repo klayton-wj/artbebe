@@ -97,32 +97,32 @@ function Central() {
   return (
     <div className="min-h-dvh bg-nuvem">
       <header className="sticky top-0 z-30 border-b border-tinta/8 bg-white print:hidden">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-5 py-3">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2 sm:gap-4 sm:px-5 sm:py-3">
           <Logo size={40} />
-          <span className="rounded-full bg-tinta px-3 py-1 text-sm font-extrabold text-white">Central de Pedidos</span>
-          <div className="ml-auto flex items-center gap-4 text-sm">
-            {profile?.role === "ADMIN" && <Link href="/painel/" className="font-bold text-elefante-600 hover:underline">Painel do dono</Link>}
+          <span className="rounded-full bg-tinta px-3 py-1 text-sm font-extrabold text-white"><span className="sm:hidden">Pedidos</span><span className="hidden sm:inline">Central de Pedidos</span></span>
+          <div className="ml-auto flex items-center gap-1 text-sm sm:gap-4">
+            {profile?.role === "ADMIN" && <Link href="/painel/" className="inline-flex min-h-11 items-center rounded-full px-3 font-bold text-elefante-600 hover:underline">Painel</Link>}
             <span className="hidden text-tinta-soft sm:inline">{profile?.full_name}</span>
-            <button onClick={signOut} className="font-bold text-elefante-600 hover:underline">Sair</button>
+            <button onClick={signOut} className="min-h-11 rounded-full px-3 font-bold text-elefante-600 hover:underline">Sair</button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-5 py-8">
+      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-5 sm:py-8">
         <div className="flex flex-wrap items-center gap-3 print:hidden">
-          <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full bg-white p-1 text-sm font-bold" role="tablist">
+          <div className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 text-sm font-bold sm:mx-0 sm:w-auto sm:rounded-full sm:bg-white sm:p-1" role="tablist">
             {TABS.map((t) => (
               <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                className={cn("whitespace-nowrap rounded-full px-4 py-2", tab === t.id ? "bg-tinta text-white" : "text-tinta-soft hover:text-tinta")}>{t.label}</button>
+                className={cn("min-h-11 whitespace-nowrap rounded-full px-4", tab === t.id ? "bg-tinta text-white" : "bg-white text-tinta-soft hover:text-tinta sm:bg-transparent")}>{t.label}</button>
             ))}
           </div>
-          <label className="relative ml-auto w-full max-w-xs">
-            <Search className="absolute left-3 top-3 size-5 text-tinta-soft" aria-hidden />
+          <label className="relative w-full sm:ml-auto sm:max-w-xs">
+            <Search className="absolute left-3.5 top-3.5 size-5 text-tinta-soft" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pedido, cliente ou nome bordado" aria-label="Buscar pedidos"
-              className="h-11 w-full rounded-full border-2 border-tinta/10 bg-white pl-10 pr-4 focus:border-elefante-600 focus:outline-none" />
+              className="h-12 w-full rounded-full border-2 border-tinta/10 bg-white pl-10 pr-4 text-base focus:border-elefante-600 focus:outline-none" />
           </label>
           <Button variant="secondary" onClick={load} loading={loading} aria-label="Atualizar"><RefreshCw className="size-4" aria-hidden /></Button>
-          <Button variant="secondary" onClick={() => window.print()}><Printer className="size-4" aria-hidden /> Imprimir lista</Button>
+          <Button variant="secondary" onClick={() => window.print()} aria-label="Imprimir lista"><Printer className="size-4" aria-hidden /> <span className="hidden sm:inline">Imprimir lista</span></Button>
           {profile?.role !== "PRODUCAO" && <Button onClick={() => setNewOrder(true)}><Plus className="size-4" aria-hidden /> Pedido manual</Button>}
         </div>
 

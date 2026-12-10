@@ -47,10 +47,10 @@ export function VisaoGeral({ go }: { go: (s: string) => void }) {
 }
 function Todo({ text, action, onClick, href }: { text: string; action: string; onClick?: () => void; href?: string }) {
   return (
-    <li className="flex items-center justify-between gap-4 rounded-2xl bg-white px-5 py-4">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-white px-4 py-2 sm:px-5">
       <span>{text}</span>
-      {href ? <Link href={href} className="font-bold text-elefante-600 hover:underline">{action}</Link>
-        : <button onClick={onClick} className="font-bold text-elefante-600 hover:underline">{action}</button>}
+      {href ? <Link href={href} className="inline-flex min-h-11 items-center font-bold text-elefante-600 hover:underline">{action}</Link>
+        : <button onClick={onClick} className="min-h-11 font-bold text-elefante-600 hover:underline">{action}</button>}
     </li>
   );
 }
@@ -298,7 +298,7 @@ export function Revendedores() {
       <SectionHeader title="Revendedores" text="Confira o CNPJ e libere o preço de atacado.">
         <div className="flex rounded-full bg-white p-1 text-sm font-bold" role="tablist">
           {(["EM_ANALISE", "ATIVO"] as const).map((f) => (
-            <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={cn("rounded-full px-4 py-2", filter === f ? "bg-tinta text-white" : "text-tinta-soft")}>
+            <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={cn("min-h-11 rounded-full px-4", filter === f ? "bg-tinta text-white" : "text-tinta-soft")}>
               {f === "EM_ANALISE" ? "Aguardando" : "Aprovados"}
             </button>
           ))}

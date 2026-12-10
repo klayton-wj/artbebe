@@ -25,12 +25,12 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-tinta/40" onClick={onClose} />
       <div className="absolute inset-y-0 right-0 flex w-full max-w-3xl flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-tinta/8 px-6 py-4">
-          <h2 className="text-2xl">{title}</h2>
-          <button onClick={onClose} aria-label="Fechar"><X className="size-6" /></button>
+        <div className="flex items-center justify-between gap-3 border-b border-tinta/8 py-2 pl-4 pr-2 sm:px-6 sm:py-4">
+          <h2 className="text-xl sm:text-2xl">{title}</h2>
+          <button onClick={onClose} aria-label="Fechar" className="grid size-12 shrink-0 place-items-center rounded-full hover:bg-nuvem"><X className="size-6" /></button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-6">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-3 border-t border-tinta/8 px-6 py-4">{footer}</div>}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-3 border-t border-tinta/8 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 [&>*]:flex-1 sm:[&>*]:flex-none">{footer}</div>}
       </div>
     </div>
   );

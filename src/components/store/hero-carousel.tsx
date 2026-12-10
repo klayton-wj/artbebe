@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { fetchBanners, imageUrl, DEMO_BANNERS, type Banner } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
+import { BANNER_BG } from "@/lib/editorial";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const THEME_BG: Record<string, string> = { azul: "bg-elefante-100", rosa: "bg-algodao-100", linho: "bg-sol-100", branco: "bg-menta-100" };
@@ -45,6 +46,8 @@ export function HeroCarousel({ className }: { className?: string }) {
                   <img src={img} alt="" className="size-full object-cover" fetchPriority={idx === 0 ? "high" : "auto"} />
                 </picture>
               ) : (
+                <>
+                <div aria-hidden className="absolute inset-0 bg-cover bg-center opacity-90" style={{ backgroundImage: `url(${BANNER_BG})` }} />
                 <div aria-hidden className="pointer-events-none relative mt-8 flex justify-center md:absolute md:inset-y-0 md:right-8 md:mt-0 md:w-[46%] md:items-center">
                   <div className={cn("absolute size-52 rounded-full opacity-70 sm:size-64 md:size-[22rem]", BLOB[idx % 4])} />
                   <div className="relative rotate-3 rounded-[2rem] bg-white p-2.5 shadow-[0_24px_50px_-20px_rgba(31,51,84,.45)]">
@@ -54,6 +57,7 @@ export function HeroCarousel({ className }: { className?: string }) {
                     </div>
                   </div>
                 </div>
+                </>
               )}
               <div className={cn("relative w-full px-6 pb-20 pt-6 md:max-w-[54%] md:px-12 md:py-12", img && !b.dark_text && "text-white drop-shadow-[0_1px_10px_rgba(0,0,0,.3)]")}>
                 <h2 className="text-[2.2rem] leading-[1] sm:text-5xl lg:text-6xl">{b.title}</h2>
