@@ -11,6 +11,7 @@ export type Product = {
   id: string; name: string; slug: string; description: string | null; images: string[];
   is_customizable: boolean; customization_schema: CustomField[]; production_days: number;
   sold_retail: boolean; featured: boolean; category_id: string | null;
+  cutout_url?: string | null; // foto recortada (fundo transparente) para o efeito flutuante
   seo_title?: string | null; seo_description?: string | null; tags?: string[]; reference?: string | null; dimensions?: string | null;
   categories?: { name: string; slug: string } | null;
   product_variants: Variant[];
@@ -22,12 +23,13 @@ export type Banner = {
 };
 
 const PRODUCT_SELECT =
-  "id, name, slug, description, images, is_customizable, customization_schema, production_days, sold_retail, featured, category_id, seo_title, seo_description, tags, reference, dimensions, categories(name, slug), product_variants(id, sku, name, attributes, retail_price_cents, compare_at_price_cents, active, sort_order)";
+  "id, name, slug, description, images, is_customizable, customization_schema, production_days, sold_retail, featured, category_id, cutout_url, seo_title, seo_description, tags, reference, dimensions, categories(name, slug), product_variants(id, sku, name, attributes, retail_price_cents, compare_at_price_cents, active, sort_order)";
 
 /** Caminho no bucket "produtos" ou link completo -> URL pública. */
 export function imageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (/^https?:\/\//.test(path)) return path;
+  if (path.startsWith("/")) return `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${path}`; // arquivo do próprio site (public/)
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base) return null;
   return `${base}/storage/v1/object/public/produtos/${path.replace(/^\/+/, "")}`;

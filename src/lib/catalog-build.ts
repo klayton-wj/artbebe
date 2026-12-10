@@ -3,7 +3,7 @@
 import { DEMO_PRODUCTS, type Product } from "./catalog";
 
 const SELECT =
-  "id,name,slug,description,images,is_customizable,customization_schema,production_days,sold_retail,featured,category_id,seo_title,seo_description,tags,reference,dimensions,categories(name,slug),product_variants(id,sku,name,attributes,retail_price_cents,compare_at_price_cents,active,sort_order)";
+  "id,name,slug,description,images,is_customizable,customization_schema,production_days,sold_retail,featured,category_id,cutout_url,seo_title,seo_description,tags,reference,dimensions,categories(name,slug),product_variants(id,sku,name,attributes,retail_price_cents,compare_at_price_cents,active,sort_order)";
 
 let cache: Promise<Product[]> | null = null;
 
