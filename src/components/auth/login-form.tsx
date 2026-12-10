@@ -73,13 +73,14 @@ export function LoginForm() {
       {error && (
         <Alert tone="error">
           {error}{" "}
+          {/invalid login|credenciais|senha/i.test(error) && !needsConfirm && <><br /><Link href="/recuperar-senha/" className="mt-1 inline-flex min-h-11 items-center font-bold underline">Esqueceu a senha? Crie uma nova</Link></>}
           {needsConfirm && <><br /><button type="button" onClick={startCode} className="mt-1 min-h-11 font-bold underline">Receber o código e confirmar agora</button></>}
         </Alert>
       )}
       <TextField label="E-mail" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <div className="flex flex-col gap-2">
         <PasswordField label="Senha" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <Link href="/recuperar-senha/" className="self-end text-sm font-semibold text-elefante-600 hover:underline">Esqueci minha senha</Link>
+        <Link href="/recuperar-senha/" className="inline-flex min-h-11 items-center self-end font-bold text-elefante-600 underline-offset-4 hover:underline">Esqueci minha senha</Link>
       </div>
       <Button type="submit" loading={loading} className="mt-1 w-full">Entrar</Button>
       <p className="text-center text-[0.95rem] text-tinta-soft">

@@ -180,5 +180,7 @@ outra) e a de "dados de todos os clientes" acusa o próprio cadastro dos cliente
    usuário = o Gmail, senha = a senha de app, remetente = o mesmo Gmail, nome do remetente `Art Bebê`.
 3. Authentication → Emails → Templates → **Confirm sign up**: assunto `Seu código da Art Bebê`; corpo = conteúdo de
    `supabase/templates/confirmacao.html`.
-4. Authentication → Sign In / Providers → Email: **Confirm email** ligado, **Email OTP Length** = 6.
-5. Authentication → Rate Limits: envio de e-mails, por exemplo, 60 por hora (o Gmail aceita cerca de 500 por dia).
+4. Authentication → Emails → Templates → **Reset password**: assunto `Código para criar sua senha nova`; corpo = conteúdo de
+   `supabase/templates/recuperar-senha.html`.
+5. Authentication → Sign In / Providers → Email: **Confirm email** ligado, **Email OTP Length** = 6.
+6. Authentication → Rate Limits: envio de e-mails, por exemplo, 60 por hora (o Gmail aceita cerca de 500 por dia).

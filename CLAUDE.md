@@ -126,3 +126,5 @@ Banco: crie uma migration nova em `supabase/migrations/` e rode o conteúdo no S
 - Supabase Auth com SMTP do Gmail (senha de app) e modelo "Confirm sign up" = `supabase/templates/confirmacao.html` ({{ .Token }}).
 - `components/auth/email-code.tsx` (`EmailCodeVerify`): verifyOtp type "email" (fallback "signup"), reenviar com espera de 60 s.
   Usado no fim do cadastro e no login quando a conta ainda não foi confirmada.
+- Esqueci a senha (`/recuperar-senha/`): e-mail → código (kind "recovery", modelo "Reset password" =
+  `supabase/templates/recuperar-senha.html`) → updateUser. `/redefinir-senha/` fica só para links antigos.

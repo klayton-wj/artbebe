@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 const LEN = 6;
 const WAIT = 60;
 
-export function EmailCodeVerify({ email, onVerified, compact }: { email: string; onVerified: () => void; compact?: boolean }) {
+/** kind "signup" = confirmar cadastro; "recovery" = código para criar senha nova (modelo "Reset password" com {{ .Token }}). */
+export function EmailCodeVerify({ email, onVerified, compact, kind = "signup", title }: { email: string; onVerified: () => void; compact?: boolean; kind?: "signup" | "recovery"; title?: string }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,8 +29,12 @@ export function EmailCodeVerify({ email, onVerified, compact }: { email: string;
     tried.current = token;
     setBusy(true); setError(null); setInfo(null);
     const sb = getSupabase();
-    let { error: err } = await sb.auth.verifyOtp({ email, token, type: "email" });
-    if (err) ({ error: err } = await sb.auth.verifyOtp({ email, token, type: "signup" }));
+    let err;
+    if (kind === "recovery") ({ error: err } = await sb.auth.verifyOtp({ email, token, type: "recovery" }));
+    else {
+      ({ error: err } = await sb.auth.verifyOtp({ email, token, type: "email" }));
+      if (err) ({ error: err } = await sb.auth.verifyOtp({ email, token, type: "signup" }));
+    }
     setBusy(false);
     if (err) {
       setError(/expired|invalid|not found/i.test(err.message) ? "Código errado ou vencido. Confira os números ou peça um código novo." : friendlyError(err));
@@ -40,7 +45,7 @@ export function EmailCodeVerify({ email, onVerified, compact }: { email: string;
   }
   async function resend() {
     setError(null); setInfo(null);
-    const { error: err } = await getSupabase().auth.resend({ type: "signup", email });
+    const { error: err } = kind === "recovery" ? await getSupabase().auth.resetPasswordForEmail(email) : await getSupabase().auth.resend({ type: "signup", email });
     if (err) return setError(/rate|seconds|security/i.test(err.message) ? "Aguarde um pouquinho antes de pedir outro código." : friendlyError(err));
     setInfo("Mandamos um código novo. Ele chega em instantes.");
     setWait(WAIT);
@@ -50,12 +55,12 @@ export function EmailCodeVerify({ email, onVerified, compact }: { email: string;
     <div className={cn("flex flex-col gap-5", !compact && "items-start")}>
       {!compact && <span className="grid size-14 place-items-center rounded-full bg-elefante"><MailCheck className="size-7" aria-hidden /></span>}
       <div>
-        <h2 className={compact ? "text-2xl" : "text-3xl"}>Digite o código</h2>
+        <h2 className={compact ? "text-2xl" : "text-3xl"}>{title ?? "Digite o código"}</h2>
         <p className="mt-2 text-lg">Mandamos um código de {LEN} números para <strong className="break-all">{email}</strong>. Ele vale por 1 hora.</p>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); verify(code); }} className="flex w-full flex-col gap-4">
         <label className="flex flex-col gap-2">
-          <span className="font-bold">Código de confirmação</span>
+          <span className="font-bold">{kind === "recovery" ? "Código para criar a senha nova" : "Código de confirmação"}</span>
           <span className="relative block w-full max-w-sm">
             <input ref={input} value={code} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={10} enterKeyHint="done"
               aria-describedby="code-help" disabled={busy}
